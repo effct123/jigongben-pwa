@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = 'aa9a865601';
+const VERSION = '2906a65efe';
 const CACHE = 'jgb-web-' + VERSION;
 const CDN_HOST = 'cdn.jsdelivr.net';
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
@@ -185,10 +185,16 @@ async function warmAll() {
   if (warming) return;
   warming = true;
   await primeCore();
-  const total = WARM.length;
+  // 只预热当前内核真正会用的那套 CanvasKit（两套都缓存会白占 ~7 MB）
+  const ua = (self.navigator && self.navigator.userAgent) || '';
+  const isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/OPR\//.test(ua);
+  const list = WARM.filter((p) => (isChromium
+    ? !/^canvaskit\/canvaskit\./.test(p)
+    : !/^canvaskit\/chromium\//.test(p)));
+  const total = list.length;
   let done = 0;
   failed = [];
-  const queue = WARM.slice();
+  const queue = list.slice();
   const cache = await caches.open(CACHE);
   await post(progressPayload('running', 0, total));
 
