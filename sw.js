@@ -1,11 +1,29 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
-const VERSION = 'c85b411695';
+// 设计目标：首屏不等缓存；缓存进度可见可暂停；二次打开走本地缓存。
+const VERSION = '8780248a73';
 const CACHE = 'jgb-web-' + VERSION;
-const PRECACHE = [
+const CORE = [
   'index.html',
-  '.last_build_id',
-  'assets/AssetManifest.bin',
+  'flutter_bootstrap.js',
+  'main.dart.js',
+  'manifest.json',
+  'canvaskit/canvaskit.js',
+  'canvaskit/chromium/canvaskit.js'
+];
+const WARM = [
+  'assets/assets/fonts/MiSans-Regular.ttf',
+  'canvaskit/chromium/canvaskit.wasm',
+  'canvaskit/canvaskit.wasm',
+  'sqlite3.wasm',
+  'drift_worker.js',
+  'assets/FontManifest.json',
   'assets/AssetManifest.bin.json',
+  'assets/AssetManifest.bin',
+  'version.json',
+  'favicon.png',
+  'icons/Icon-180.png',
+  'icons/Icon-192.png',
+  '.last_build_id',
   'assets/assets/1.5x/icon.png',
   'assets/assets/1.5x/splash_icon.png',
   'assets/assets/2.0x/icon.png',
@@ -14,7 +32,26 @@ const PRECACHE = [
   'assets/assets/3.0x/splash_icon.png',
   'assets/assets/4.0x/icon.png',
   'assets/assets/4.0x/splash_icon.png',
-  'assets/assets/fonts/MiSans-Regular.ttf',
+  'assets/assets/icon.png',
+  'assets/assets/splash_fullscreen.png',
+  'assets/assets/splash_icon.png',
+  'assets/assets/splash_mark_flutter.png',
+  'assets/fonts/MaterialIcons-Regular.otf',
+  'assets/NOTICES',
+  'assets/packages/cupertino_icons/assets/CupertinoIcons.ttf',
+  'assets/packages/flutter_lucide/lib/fonts/lucide.ttf',
+  'assets/packages/liquid_glass_widgets/shaders/interactive_indicator.frag',
+  'assets/packages/liquid_glass_widgets/shaders/lightweight_glass.frag',
+  'assets/packages/liquid_glass_widgets/shaders/liquid_glass_geometry_blended.frag',
+  'assets/packages/liquid_glass_widgets/shaders/liquid_glass_render.frag',
+  'assets/packages/liquid_glass_widgets/shaders/progressive_blur.frag',
+  'assets/shaders/ink_sparkle.frag',
+  'assets/shaders/liquid_lens.frag',
+  'assets/shaders/stretch_effect.frag',
+  'flutter.js',
+  'icons/Icon-512.png',
+  'icons/Icon-maskable-192.png',
+  'icons/Icon-maskable-512.png',
   'assets/assets/guide/guide_01_calendar.png',
   'assets/assets/guide/guide_02_entry.png',
   'assets/assets/guide/guide_03_form.png',
@@ -88,56 +125,87 @@ const PRECACHE = [
   'assets/assets/guide/guide_sheet_form_work.png',
   'assets/assets/guide/guide_sheet_longpress.png',
   'assets/assets/guide/guide_sheet_settle.png',
-  'assets/assets/guide/guide_sheet_settle_qr.png',
-  'assets/assets/icon.png',
-  'assets/assets/splash_fullscreen.png',
-  'assets/assets/splash_icon.png',
-  'assets/assets/splash_mark_flutter.png',
-  'assets/FontManifest.json',
-  'assets/fonts/MaterialIcons-Regular.otf',
-  'assets/NOTICES',
-  'assets/packages/cupertino_icons/assets/CupertinoIcons.ttf',
-  'assets/packages/flutter_lucide/lib/fonts/lucide.ttf',
-  'assets/packages/liquid_glass_widgets/shaders/interactive_indicator.frag',
-  'assets/packages/liquid_glass_widgets/shaders/lightweight_glass.frag',
-  'assets/packages/liquid_glass_widgets/shaders/liquid_glass_geometry_blended.frag',
-  'assets/packages/liquid_glass_widgets/shaders/liquid_glass_render.frag',
-  'assets/packages/liquid_glass_widgets/shaders/progressive_blur.frag',
-  'assets/shaders/ink_sparkle.frag',
-  'assets/shaders/liquid_lens.frag',
-  'assets/shaders/stretch_effect.frag',
-  'canvaskit/canvaskit.js',
-  'canvaskit/canvaskit.wasm',
-  'canvaskit/chromium/canvaskit.js',
-  'canvaskit/chromium/canvaskit.wasm',
-  'canvaskit/webparagraph/canvaskit.js',
-  'canvaskit/webparagraph/canvaskit.wasm',
-  'drift_worker.js',
-  'favicon.png',
-  'flutter.js',
-  'flutter_bootstrap.js',
-  'flutter_service_worker.js',
-  'icons/Icon-180.png',
-  'icons/Icon-192.png',
-  'icons/Icon-512.png',
-  'icons/Icon-maskable-192.png',
-  'icons/Icon-maskable-512.png',
-  'main.dart.js',
-  'manifest.json',
-  'sqlite3.wasm',
-  'version.json'
+  'assets/assets/guide/guide_sheet_settle_qr.png'
 ];
+
+let warming = false;
+let paused = false;
+let failed = [];
+
+async function post(payload) {
+  const list = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
+  for (const c of list) c.postMessage(payload);
+}
+
+function progressPayload(state, done, total, extra) {
+  return Object.assign({
+    type: 'cache-progress',
+    state: state,
+    done: done,
+    total: total,
+    pct: total ? Math.round((done / total) * 100) : 0,
+    failed: failed.length,
+  }, extra || {});
+}
+
+async function cacheOne(url) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(url);
+  if (hit) return true;
+  const res = await fetch(new Request(url, { cache: 'reload' }));
+  if (res && (res.ok || res.type === 'opaque')) {
+    await cache.put(url, res);
+    return true;
+  }
+  return false;
+}
+
+async function warmAll() {
+  if (warming) return;
+  warming = true;
+  const total = WARM.length;
+  let done = 0;
+  failed = [];
+  const queue = WARM.slice();
+  await post(progressPayload('running', 0, total));
+
+  const worker = async () => {
+    while (queue.length) {
+      if (paused) return;
+      const url = queue.shift();
+      try {
+        await cacheOne(url);
+      } catch (e) {
+        failed.push(url);
+      }
+      done += 1;
+      if (done % 3 === 0 || queue.length === 0) {
+        await post(progressPayload(paused ? 'paused' : 'running', done, total));
+      }
+    }
+  };
+
+  await Promise.all([worker(), worker()]);
+  warming = false;
+  if (paused) {
+    await post(progressPayload('paused', done, total));
+  } else if (failed.length) {
+    await post(progressPayload('failed', total - failed.length, total));
+  } else {
+    await post(progressPayload('done', total, total));
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    // 逐个加入：个别资源失败（如 CDN 字体）不阻断整体安装
-    await Promise.all(PRECACHE.map(async (url) => {
+    // 只等启动壳：小、快，安装完成即可接管
+    await Promise.all(CORE.map(async (url) => {
       try {
         const res = await fetch(new Request(url, { cache: 'reload' }));
         if (res.ok || res.type === 'opaque') await cache.put(url, res);
       } catch (e) {
-        console.warn('[SW] 预缓存失败', url, e);
+        console.warn('[SW] 启动壳缓存失败', url, e);
       }
     }));
     await self.skipWaiting();
@@ -150,35 +218,47 @@ self.addEventListener('activate', (event) => {
     await Promise.all(keys.filter((k) => k.startsWith('jgb-web-') && k !== CACHE)
       .map((k) => caches.delete(k)));
     await self.clients.claim();
+    // 首帧稳定后再开始预热，避免和首屏抢带宽
+    setTimeout(() => { warmAll(); }, 2500);
   })());
+});
+
+self.addEventListener('message', (event) => {
+  const type = (event.data || {}).type;
+  if (type === 'cache-pause') { paused = true; post(progressPayload('paused', 0, WARM.length)); }
+  else if (type === 'cache-resume') { paused = false; if (!warming) warmAll(); }
+  else if (type === 'cache-retry') { paused = false; failed = []; warmAll(); }
+  else if (type === 'cache-progress-query') {
+    caches.open(CACHE).then(async (cache) => {
+      let cached = 0;
+      for (const u of WARM) { if (await cache.match(u)) cached += 1; }
+      const state = cached >= WARM.length ? 'done' : (paused ? 'paused' : 'running');
+      post(progressPayload(state, cached, WARM.length));
+    });
+  }
 });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-
   const url = new URL(req.url);
-  const sameOrigin = url.origin === self.location.origin;
+  if (url.origin !== self.location.origin) return;
 
-  // 导航：优先网络（拿新版），断网回退到缓存的 index.html，保证离线可启动
+  // 导航：先用缓存的 index.html 秒开，再后台取新版替换（不阻塞）
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
-      try {
-        const fresh = await fetch(req);
-        const cache = await caches.open(CACHE);
-        cache.put('index.html', fresh.clone());
-        return fresh;
-      } catch (e) {
-        const cache = await caches.open(CACHE);
-        return (await cache.match('index.html')) || Response.error();
-      }
+      const cache = await caches.open(CACHE);
+      const hit = await cache.match('index.html');
+      const refresh = fetch(req).then(async (res) => {
+        if (res && res.ok) await cache.put('index.html', res.clone());
+        return res;
+      }).catch(() => null);
+      return hit || (await refresh) || Response.error();
     })());
     return;
   }
 
-  if (!sameOrigin) return;
-
-  // 静态资源：缓存优先，后台静默更新
+  // 静态资源：缓存优先 + 后台静默更新
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req, { ignoreSearch: true });
@@ -188,7 +268,7 @@ self.addEventListener('fetch', (event) => {
     }
     try {
       const res = await fetch(req);
-      if (res && res.ok) cache.put(req, res.clone());
+      if (res && res.ok) await cache.put(req, res.clone());
       return res;
     } catch (e) {
       return (await cache.match('index.html')) || Response.error();

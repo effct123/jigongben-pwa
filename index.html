@@ -21,6 +21,27 @@
   <link rel="manifest" href="manifest.json">
   <title>记工本</title>
 
+  <!-- 首屏关键资源尽早并行下载：主包 + CanvasKit（按浏览器选变体）+ 中文字体 + 数据库 -->
+  <link rel="preload" as="script" href="main.dart.js">
+  <script>
+    (function () {
+      var ua = navigator.userAgent;
+      var isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/OPR\//.test(ua);
+      var ck = isChromium ? 'canvaskit/chromium/' : 'canvaskit/';
+      window.__CK_DIR = ck;
+      function pre(url, as, type, cors) {
+        var l = document.createElement('link');
+        l.rel = 'preload'; l.href = url; l.as = as;
+        if (type) l.type = type;
+        if (cors) l.setAttribute('crossorigin', '');
+        document.head.appendChild(l);
+      }
+      pre(ck + 'canvaskit.js', 'script', null, true);
+      pre(ck + 'canvaskit.wasm', 'fetch', 'application/wasm', true);
+      pre('assets/assets/fonts/MiSans-Regular.ttf', 'fetch', 'font', true);
+    })();
+  </script>
+
   <style>
     html, body {
       margin: 0;
@@ -55,30 +76,102 @@
     }
     #boot .name { font-size: 17px; font-weight: 600; color: #1C2333; }
     #boot .tip { font-size: 12px; color: #7A8699; }
+
+    /* 离线资源后台缓存条：只在首次缓存未完成时出现，可暂停/继续/重试 */
+    #cachebar {
+      position: fixed;
+      left: 10px; right: 10px; bottom: 10px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px 11px;
+      border-radius: 14px;
+      background: rgba(28,35,51,.92);
+      color: #fff;
+      font: 12px/1.4 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    #cachebar .txt { flex: 1; }
+    #cachebar button {
+      border: 0; border-radius: 9px; padding: 5px 9px;
+      background: rgba(255,255,255,.18); color: #fff; font-size: 12px;
+    }
+    #cachebar .bar { position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; background: rgba(255,255,255,.15); border-radius: 2px; overflow: hidden; }
+    #cachebar .bar i { display: block; height: 100%; width: 0; background: #5B9BFF; transition: width .2s; }
   </style>
 </head>
 <body>
   <div id="boot">
     <div class="logo">记</div>
     <div class="name">记工本</div>
-    <div class="tip">数据只存本机 · 离线可用</div>
+    <div class="tip" id="bootTip">数据只存本机 · 离线可用</div>
+  </div>
+
+  <div id="cachebar">
+    <span class="txt" id="cacheText">正在缓存离线资源…</span>
+    <button id="cacheBtn">暂停</button>
+    <div class="bar"><i id="cacheProg"></i></div>
   </div>
 
   <script>
+    // ---- 首帧计时 & 启动壳 ----
+    window.__t0 = performance.now();
+    console.log('[BENCH] html_start ' + Math.round(window.__t0));
     window.addEventListener('flutter-first-frame', function () {
+      window.__ff = performance.now();
+      console.log('[BENCH] first_frame ' + Math.round(window.__ff));
       var boot = document.getElementById('boot');
       if (boot) {
         boot.classList.add('hide');
         setTimeout(function () { boot.remove(); }, 320);
       }
     });
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function (e) {
-          console.warn('[PWA] Service Worker 注册失败', e);
-        });
+
+    // ---- Service Worker：尽早注册（不阻塞首屏），显示真实缓存进度 ----
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var bar = document.getElementById('cachebar');
+      var txt = document.getElementById('cacheText');
+      var btn = document.getElementById('cacheBtn');
+      var prog = document.getElementById('cacheProg');
+
+      function show(text, pct, btnLabel) {
+        bar.style.display = 'flex';
+        txt.textContent = text;
+        prog.style.width = Math.max(0, Math.min(100, pct)) + '%';
+        btn.style.display = btnLabel ? 'inline-block' : 'none';
+        btn.textContent = btnLabel || '';
+      }
+      function hide() { bar.style.display = 'none'; }
+
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        var d = e.data || {};
+        if (d.type !== 'cache-progress') return;
+        if (d.state === 'done') { show('离线资源已就绪', 100, null); setTimeout(hide, 1200); return; }
+        if (d.state === 'paused') { show('已暂停 ' + d.done + '/' + d.total, d.pct, '继续'); return; }
+        if (d.state === 'failed') { show('离线缓存失败 ' + d.failed + ' 项', d.pct, '重试'); return; }
+        show('正在缓存离线资源 ' + d.done + '/' + d.total, d.pct, '暂停');
       });
-    }
+
+      btn.addEventListener('click', function () {
+        var label = btn.textContent;
+        var msg = label === '暂停' ? 'cache-pause' : (label === '继续' ? 'cache-resume' : 'cache-retry');
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (reg.active) reg.active.postMessage({ type: msg });
+        });
+        if (msg === 'cache-pause') show('已暂停', 0, '继续');
+      });
+
+      // 尽早注册：首访激活后就开始后台预热，二次打开直接命中缓存
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        setTimeout(function () {
+          if (reg.active) reg.active.postMessage({ type: 'cache-progress-query' });
+        }, 2500);
+      }).catch(function (e) {
+        console.warn('[PWA] Service Worker 注册失败', e);
+      });
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
