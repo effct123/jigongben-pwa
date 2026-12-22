@@ -59,7 +59,7 @@
     /* 离线资源后台缓存条：只在首次缓存未完成时出现，可暂停/继续/重试 */
     #cachebar {
       position: fixed;
-      left: 10px; right: 10px; bottom: 10px;
+      left: 10px; right: 10px; bottom: 88px;  /* 抬高到底栏之上，不挡「统计/我的」点击 */
       display: none;
       align-items: center;
       gap: 8px;
@@ -86,7 +86,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@bdcf81ea9382c28f9b214b149d771b766ef23a38/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -130,6 +130,8 @@
       }
 
       if (navigator.onLine === false) { boot(saved); return; }
+      // 调试/自测：?base=off 强制只走本站（不经 CDN），便于本地验证新构建
+      if (location.search.indexOf('base=off') >= 0) { boot(''); return; }
 
       var done = false;
       var timer = setTimeout(function () { if (!done) { done = true; boot(''); } }, 2500);
@@ -205,3 +207,4 @@
   </script>
 </body>
 </html>
+

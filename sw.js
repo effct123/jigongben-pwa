@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = 'aa9a865601';
+const VERSION = 'c7a83b487f';
 const CACHE = 'jgb-web-' + VERSION;
 const CDN_HOST = 'cdn.jsdelivr.net';
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
@@ -54,6 +54,19 @@ const WARM = [
   'icons/Icon-512.png',
   'icons/Icon-maskable-192.png',
   'icons/Icon-maskable-512.png',
+  'main.dart.js_1.part.js',
+  'main.dart.js_10.part.js',
+  'main.dart.js_11.part.js',
+  'main.dart.js_12.part.js',
+  'main.dart.js_13.part.js',
+  'main.dart.js_14.part.js',
+  'main.dart.js_2.part.js',
+  'main.dart.js_3.part.js',
+  'main.dart.js_4.part.js',
+  'main.dart.js_5.part.js',
+  'main.dart.js_6.part.js',
+  'main.dart.js_7.part.js',
+  'main.dart.js_9.part.js',
   'assets/assets/guide/guide_01_calendar.png',
   'assets/assets/guide/guide_02_entry.png',
   'assets/assets/guide/guide_03_form.png',
