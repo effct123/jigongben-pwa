@@ -1,5 +1,5 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
-const VERSION = '5982bc9495';
+const VERSION = 'c85b411695';
 const CACHE = 'jgb-web-' + VERSION;
 const PRECACHE = [
   'index.html',
