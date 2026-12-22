@@ -249,20 +249,27 @@ async function warmAll() {
   if (paused) await post(progressPayload('paused', pre + done, total));
   else if (failed.length) await post(progressPayload('failed', total - failed.length, total, silent));
   else await post(progressPayload('done', total, total, silent));
-  // 清掉上一版遗留、本版清单里没有的条目，避免缓存越滚越大
+  // 清掉上一版遗留（旧 pin 的同一文件），避免条目越滚越多
   try {
+    const scopeUrl = self.registration.scope;
     const expect = new Set();
-    for (const p of CORE) expect.add(urlOf(p));
-    for (const p of WARM) expect.add(urlOf(p));
+    for (const p of CORE) {
+      if (p === 'index.html') continue;
+      expect.add(new URL(urlOf(p), scopeUrl).href);
+    }
+    for (const p of WARM) expect.add(new URL(urlOf(p), scopeUrl).href);
+    expect.add(new URL('index.html', scopeUrl).href);
+    let removed = 0;
     for (const k of await cache.keys()) {
       const u = k.url || '';
-      if (u.indexOf('__base__') !== -1 || u.indexOf(MANIFEST) !== -1) continue;
+      if (u.indexOf('__base__') !== -1) continue;
       if (expect.has(u)) continue;
-      let keep = false;
-      for (const e of expect) { if (u.endsWith(e)) { keep = true; break; } }
-      if (!keep) await cache.delete(k);
+      await cache.delete(k);
+      removed += 1;
     }
+    if (removed) suffixMap = null;
   } catch (e) {}
+  suffixMap = null;
 }
 
 async function readBase() {
@@ -317,6 +324,7 @@ self.addEventListener('message', (event) => {
   if (data.type === 'cache-base') {
     BASE = data.base || '';
     baseKnown = true;
+    suffixMap = null;
     caches.open(CACHE).then((c) => c.put('__base__', new Response(BASE))).catch(() => {});
     // 启动壳立刻补（引擎 wasm/字体/主包），这是断网能不能起来的底线；预热再排队
     primeCore().finally(() => scheduleWarm(2000));
@@ -334,6 +342,29 @@ self.addEventListener('message', (event) => {
     });
   }
 });
+
+let suffixMap = null;
+
+// 路径后缀 -> 缓存 URL 的内存索引（只建一次，缓存变动时置空重建）
+async function suffixIndex(cache) {
+  if (suffixMap) return suffixMap;
+  const map = new Map();
+  const keys = await cache.keys();
+  for (const k of keys) {
+    const u = k.url || '';
+    let tail = '';
+    const i = u.indexOf(CDN_PATH);
+    if (i !== -1) tail = u.slice(i + CDN_PATH.length);
+    else {
+      const scope = self.registration.scope;
+      tail = u.startsWith(scope) ? u.slice(scope.length) : u.replace(/^https?:\/\/[^/]+\//, '');
+    }
+    tail = tail.split('?')[0];
+    if (tail && !map.has(tail)) map.set(tail, u);
+  }
+  suffixMap = map;
+  return map;
+}
 
 function cacheable(url) {
   if (url.origin === self.location.origin) return true;
@@ -365,15 +396,10 @@ self.addEventListener('fetch', (event) => {
   async function matchBySuffix(cache, pathname) {
     const tail = pathname.charAt(0) === '/' ? pathname.slice(1) : pathname;
     if (!tail) return null;
-    const keys = await cache.keys();
-    for (const k of keys) {
-      const p = new URL(k.url).pathname;
-      if (p === '/' + tail || p.endsWith('/' + tail)) {
-        const r = await cache.match(k, { ignoreSearch: true });
-        if (r) return r;
-      }
-    }
-    return null;
+    const idx = await suffixIndex(cache);
+    const url = idx.get(tail);
+    if (!url) return null;
+    return cache.match(url, { ignoreSearch: true });
   }
 
   // 静态资源：缓存优先 + 后台静默更新
