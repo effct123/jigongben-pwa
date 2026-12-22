@@ -211,7 +211,8 @@ async function warmAll() {
   const isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/OPR\//.test(ua);
   const list = WARM.filter((p) => (isChromium
     ? !/^canvaskit\/canvaskit\./.test(p)
-    : !/^canvaskit\/chromium\//.test(p)));
+    : !/^canvaskit\/chromium\//.test(p)))
+    .filter((p) => p !== 'assets/NOTICES');
   const total = list.length;
   let done = 0;
   failed = [];
@@ -231,7 +232,7 @@ async function warmAll() {
     }
   };
 
-  await Promise.all([worker(), worker()]);
+  await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
   warming = false;
   if (paused) await post(progressPayload('paused', done, total));
   else if (failed.length) await post(progressPayload('failed', total - failed.length, total));
