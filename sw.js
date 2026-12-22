@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = 'fc0ba44377';
+const VERSION = '5cad9120f7';
 // 固定缓存名：发版只做增量补齐，不再让用户整包重下
 const CACHE = 'jgb-web-static';
 const LEGACY = 'jgb-web-';
@@ -209,6 +209,8 @@ async function primeCore() {
 
 async function warmAll() {
   if (warming) return;
+  // base 未知时先不下手：否则会把同源和 CDN 两套 URL 都缓存一遍
+  if (!baseKnown) return;
   warming = true;
   await primeCore();
   // 只预热当前内核真正会用的那套 CanvasKit（两套都缓存会白占 ~7 MB）
@@ -294,7 +296,7 @@ self.addEventListener('activate', (event) => {
           const reqs = await oc.keys();
           for (const r of reqs) {
             const u = r.url || '';
-            if (u.indexOf('__base__') !== -1 || u.indexOf(MANIFEST) !== -1) continue;
+            if (u.indexOf(MANIFEST) !== -1) continue;
             const exist = await cache.match(u, { ignoreSearch: true });
             if (exist) continue;
             const res = await oc.match(r);
