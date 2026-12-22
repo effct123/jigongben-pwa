@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '801d3a7d9f';
+const VERSION = 'c37d8373c6';
 const CACHE = 'jgb-web-' + VERSION;
 const CDN_HOST = 'cdn.jsdelivr.net';
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
