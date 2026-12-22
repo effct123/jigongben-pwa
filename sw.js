@@ -314,8 +314,9 @@ self.addEventListener('activate', (event) => {
       }
     } catch (e) { console.warn('[SW] 缓存迁移异常', e); }
     await readBase();
-    // 首帧稳定后再开始预热，避免和首屏抢带宽
-    if (baseKnown) scheduleWarm(1200); else scheduleWarm(2500);
+    // 不再自动全量预热：129 个文件 32.8MB 逐个小请求会被限速，
+    // 用户看到的就是「正在缓存」慢慢爬。改为按需缓存（用到才下载）。
+    try { post(progressPayload('idle', 0, WARM.length, true)); } catch (e) {}
   })());
 });
 
@@ -326,11 +327,12 @@ self.addEventListener('message', (event) => {
     baseKnown = true;
     suffixMap = null;
     caches.open(CACHE).then((c) => c.put('__base__', new Response(BASE))).catch(() => {});
-    // 启动壳立刻补（引擎 wasm/字体/主包），这是断网能不能起来的底线；预热再排队
-    primeCore().finally(() => scheduleWarm(2000));
+    // 启动壳立刻补（引擎 wasm/字体/主包），这是断网能不能起来的底线
+    primeCore();
     return;
   }
-  if (data.type === 'cache-pause') { paused = true; post(progressPayload('paused', 0, WARM.length)); }
+  if (data.type === 'cache-start') { paused = false; failed = []; warmAll(); }
+  else if (data.type === 'cache-pause') { paused = true; post(progressPayload('paused', 0, WARM.length)); }
   else if (data.type === 'cache-resume') { paused = false; if (!warming) warmAll(); }
   else if (data.type === 'cache-retry') { paused = false; failed = []; warmAll(); }
   else if (data.type === 'cache-progress-query') {
