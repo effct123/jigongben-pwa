@@ -86,7 +86,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@4a0b9f5bfa8c2cee3f609814da459d697f92b0ab/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
