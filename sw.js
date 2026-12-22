@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '3c503c156c';
+const VERSION = '7b4ac1c46c';
 const CACHE = 'jgb-web-' + VERSION;
 const CDN_HOST = 'cdn.jsdelivr.net';
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
@@ -315,6 +315,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 同源请求若命中不到，按路径后缀回查 CDN 地址的缓存条目
+  // （首次安装从 CDN 下载，之后页面走同源，由这里复用缓存，避免每次都重下 6MB 主包）
+  async function matchBySuffix(cache, pathname) {
+    const tail = pathname.replace(/^\\//, '');
+    if (!tail) return null;
+    const keys = await cache.keys();
+    for (const k of keys) {
+      const p = new URL(k.url).pathname;
+      if (p === '/' + tail || p.endsWith('/' + tail)) {
+        const r = await cache.match(k, { ignoreSearch: true });
+        if (r) return r;
+      }
+    }
+    return null;
+  }
+
   // 静态资源：缓存优先 + 后台静默更新
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
@@ -322,6 +338,10 @@ self.addEventListener('fetch', (event) => {
     if (hit) {
       fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
       return hit;
+    }
+    if (url.origin === self.location.origin) {
+      const alt = await matchBySuffix(cache, url.pathname);
+      if (alt) return alt;
     }
     try {
       const res = await fetch(req);

@@ -86,7 +86,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@9f346ef97e4f64970f7a5a6208e4314c31dd1765/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -133,11 +133,33 @@
       // 调试/自测：?base=off 强制只走本站（不经 CDN），便于本地验证新构建
       if (location.search.indexOf('base=off') >= 0) { boot(''); return; }
 
-      var done = false;
-      var timer = setTimeout(function () { if (!done) { done = true; boot(''); } }, 2500);
-      fetch(CDN + 'version.json?probe=' + Date.now(), { cache: 'no-store' })
-        .then(function (r) { if (!done) { done = true; clearTimeout(timer); boot(r.ok ? CDN : ''); } })
-        .catch(function () { if (!done) { done = true; clearTimeout(timer); boot(''); } });
+      // 二次打开秒开：只要缓存里已有主包和引擎，就直接走同源（SW 用缓存答复），
+      // 不再先探测 CDN（iOS 上探测/重下 6MB 就是「第二次进去卡住」的主因）。
+      var fastTried = false;
+      function tryFastBoot() {
+        if (fastTried) return;
+        fastTried = true;
+        if (!window.caches) { probe(); return; }
+        Promise.all([
+          caches.match('main.dart.js', { ignoreSearch: true }),
+          caches.match('canvaskit/canvaskit.wasm', { ignoreSearch: true }),
+          caches.match('canvaskit/chromium/canvaskit.wasm', { ignoreSearch: true })
+        ]).then(function (r) {
+          var hasMain = !!r[0];
+          var hasWasm = !!(r[1] || r[2]);
+          if (hasMain && hasWasm) { boot(''); } else { probe(); }
+        }).catch(function () { probe(); });
+      }
+
+      function probe() {
+        var done = false;
+        var timer = setTimeout(function () { if (!done) { done = true; boot(''); } }, 2500);
+        fetch(CDN + 'version.json?probe=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { if (!done) { done = true; clearTimeout(timer); boot(r.ok ? CDN : ''); } })
+          .catch(function () { if (!done) { done = true; clearTimeout(timer); boot(''); } });
+      }
+
+      tryFastBoot();
     })();
 
     // 首帧计时 & 启动壳
@@ -191,7 +213,7 @@
         if (d.type !== 'cache-progress') return;
         if (d.state === 'done') { show('离线资源已就绪', 100, null); setTimeout(hide, 1200); return; }
         if (d.state === 'paused') { show('已暂停 ' + d.done + '/' + d.total, d.pct, '继续'); return; }
-        if (d.state === 'failed') { show('离线缓存失败 ' + d.failed + ' 项', d.pct, '重试'); return; }
+        if (d.state === 'failed') { show('离线缓存失败 ' + d.failed + ' 项', d.pct, '重试'); setTimeout(function () { if (shown) hide(); }, 6000); return; }
         show('正在缓存离线资源 ' + d.done + '/' + d.total, d.pct, '暂停');
       });
 
