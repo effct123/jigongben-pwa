@@ -261,7 +261,7 @@ async function warmAll() {
     expect.add(new URL('index.html', scopeUrl).href);
     let removed = 0;
     for (const k of await cache.keys()) {
-      const u = k.url || '';
+      const u = (k.url || '').split('?')[0];
       if (u.indexOf('__base__') !== -1) continue;
       if (expect.has(u)) continue;
       await cache.delete(k);
@@ -416,7 +416,10 @@ self.addEventListener('fetch', (event) => {
     }
     try {
       const res = await fetch(req);
-      if (res && res.ok) await cache.put(req, res.clone());
+      if (res && res.ok) {
+        const key = url.search ? url.origin + url.pathname : req;
+        await cache.put(key, res.clone());
+      }
       return res;
     } catch (e) {
       return (await cache.match('index.html')) || Response.error();
