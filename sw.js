@@ -1,7 +1,9 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
-// 设计目标：首屏不等缓存；缓存进度可见可暂停；二次打开走本地缓存。
-const VERSION = '8780248a73';
+// 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
+const VERSION = 'aa9a865601';
 const CACHE = 'jgb-web-' + VERSION;
+const CDN_HOST = 'cdn.jsdelivr.net';
+const CDN_PATH = '/gh/effct123/jigongben-pwa@';
 const CORE = [
   'index.html',
   'flutter_bootstrap.js',
@@ -128,6 +130,9 @@ const WARM = [
   'assets/assets/guide/guide_sheet_settle_qr.png'
 ];
 
+let BASE = '';
+let baseKnown = false;
+let warmScheduled = false;
 let warming = false;
 let paused = false;
 let failed = [];
@@ -137,22 +142,22 @@ async function post(payload) {
   for (const c of list) c.postMessage(payload);
 }
 
-function progressPayload(state, done, total, extra) {
-  return Object.assign({
-    type: 'cache-progress',
-    state: state,
-    done: done,
-    total: total,
-    pct: total ? Math.round((done / total) * 100) : 0,
-    failed: failed.length,
-  }, extra || {});
+function progressPayload(state, done, total) {
+  return {
+    type: 'cache-progress', state: state, done: done, total: total,
+    pct: total ? Math.round((done / total) * 100) : 0, failed: failed.length,
+  };
 }
 
-async function cacheOne(url) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(url);
+function urlOf(path) {
+  return BASE ? BASE + path : path;
+}
+
+async function cacheOne(cache, path) {
+  const url = urlOf(path);
+  const hit = await cache.match(url, { ignoreSearch: true });
   if (hit) return true;
-  const res = await fetch(new Request(url, { cache: 'reload' }));
+  const res = await fetch(new Request(url, { mode: BASE ? 'cors' : 'same-origin' }));
   if (res && (res.ok || res.type === 'opaque')) {
     await cache.put(url, res);
     return true;
@@ -160,24 +165,38 @@ async function cacheOne(url) {
   return false;
 }
 
+// 启动壳也按 base 取（index.html 例外：永远缓存本站的那一份，导航回退要用它）
+async function primeCore() {
+  const cache = await caches.open(CACHE);
+  await Promise.all(CORE.map(async (path) => {
+    const url = path === 'index.html' ? 'index.html' : urlOf(path);
+    try {
+      const hit = await cache.match(url, { ignoreSearch: true });
+      if (hit) return;
+      const res = await fetch(new Request(url, { mode: path === 'index.html' || !BASE ? 'same-origin' : 'cors' }));
+      if (res && (res.ok || res.type === 'opaque')) await cache.put(url, res);
+    } catch (e) {
+      console.warn('[SW] 启动壳缓存失败', url, e);
+    }
+  }));
+}
+
 async function warmAll() {
   if (warming) return;
   warming = true;
+  await primeCore();
   const total = WARM.length;
   let done = 0;
   failed = [];
   const queue = WARM.slice();
+  const cache = await caches.open(CACHE);
   await post(progressPayload('running', 0, total));
 
   const worker = async () => {
     while (queue.length) {
       if (paused) return;
-      const url = queue.shift();
-      try {
-        await cacheOne(url);
-      } catch (e) {
-        failed.push(url);
-      }
+      const path = queue.shift();
+      try { await cacheOne(cache, path); } catch (e) { failed.push(path); }
       done += 1;
       if (done % 3 === 0 || queue.length === 0) {
         await post(progressPayload(paused ? 'paused' : 'running', done, total));
@@ -187,29 +206,26 @@ async function warmAll() {
 
   await Promise.all([worker(), worker()]);
   warming = false;
-  if (paused) {
-    await post(progressPayload('paused', done, total));
-  } else if (failed.length) {
-    await post(progressPayload('failed', total - failed.length, total));
-  } else {
-    await post(progressPayload('done', total, total));
-  }
+  if (paused) await post(progressPayload('paused', done, total));
+  else if (failed.length) await post(progressPayload('failed', total - failed.length, total));
+  else await post(progressPayload('done', total, total));
+}
+
+async function readBase() {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match('__base__');
+  if (hit) { BASE = (await hit.text()) || ''; baseKnown = true; }
+}
+
+function scheduleWarm(delay) {
+  if (warming || warmScheduled) return;
+  warmScheduled = true;
+  setTimeout(() => { warmScheduled = false; warmAll(); }, delay);
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    // 只等启动壳：小、快，安装完成即可接管
-    await Promise.all(CORE.map(async (url) => {
-      try {
-        const res = await fetch(new Request(url, { cache: 'reload' }));
-        if (res.ok || res.type === 'opaque') await cache.put(url, res);
-      } catch (e) {
-        console.warn('[SW] 启动壳缓存失败', url, e);
-      }
-    }));
-    await self.skipWaiting();
-  })());
+  // 不等任何下载：安装完成立刻接管，避免首次访问被缓存拖住
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
@@ -218,31 +234,44 @@ self.addEventListener('activate', (event) => {
     await Promise.all(keys.filter((k) => k.startsWith('jgb-web-') && k !== CACHE)
       .map((k) => caches.delete(k)));
     await self.clients.claim();
+    await readBase();
     // 首帧稳定后再开始预热，避免和首屏抢带宽
-    setTimeout(() => { warmAll(); }, 2500);
+    if (baseKnown) scheduleWarm(2500); else scheduleWarm(4000);
   })());
 });
 
 self.addEventListener('message', (event) => {
-  const type = (event.data || {}).type;
-  if (type === 'cache-pause') { paused = true; post(progressPayload('paused', 0, WARM.length)); }
-  else if (type === 'cache-resume') { paused = false; if (!warming) warmAll(); }
-  else if (type === 'cache-retry') { paused = false; failed = []; warmAll(); }
-  else if (type === 'cache-progress-query') {
+  const data = event.data || {};
+  if (data.type === 'cache-base') {
+    BASE = data.base || '';
+    baseKnown = true;
+    caches.open(CACHE).then((c) => c.put('__base__', new Response(BASE))).catch(() => {});
+    scheduleWarm(2000);
+    return;
+  }
+  if (data.type === 'cache-pause') { paused = true; post(progressPayload('paused', 0, WARM.length)); }
+  else if (data.type === 'cache-resume') { paused = false; if (!warming) warmAll(); }
+  else if (data.type === 'cache-retry') { paused = false; failed = []; warmAll(); }
+  else if (data.type === 'cache-progress-query') {
     caches.open(CACHE).then(async (cache) => {
       let cached = 0;
-      for (const u of WARM) { if (await cache.match(u)) cached += 1; }
+      for (const p of WARM) { if (await cache.match(urlOf(p), { ignoreSearch: true })) cached += 1; }
       const state = cached >= WARM.length ? 'done' : (paused ? 'paused' : 'running');
       post(progressPayload(state, cached, WARM.length));
     });
   }
 });
 
+function cacheable(url) {
+  if (url.origin === self.location.origin) return true;
+  return url.hostname === CDN_HOST && url.pathname.indexOf(CDN_PATH) !== -1;
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (!cacheable(url)) return;
 
   // 导航：先用缓存的 index.html 秒开，再后台取新版替换（不阻塞）
   if (req.mode === 'navigate') {

@@ -21,27 +21,6 @@
   <link rel="manifest" href="manifest.json">
   <title>记工本</title>
 
-  <!-- 首屏关键资源尽早并行下载：主包 + CanvasKit（按浏览器选变体）+ 中文字体 + 数据库 -->
-  <link rel="preload" as="script" href="main.dart.js">
-  <script>
-    (function () {
-      var ua = navigator.userAgent;
-      var isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/OPR\//.test(ua);
-      var ck = isChromium ? 'canvaskit/chromium/' : 'canvaskit/';
-      window.__CK_DIR = ck;
-      function pre(url, as, type, cors) {
-        var l = document.createElement('link');
-        l.rel = 'preload'; l.href = url; l.as = as;
-        if (type) l.type = type;
-        if (cors) l.setAttribute('crossorigin', '');
-        document.head.appendChild(l);
-      }
-      pre(ck + 'canvaskit.js', 'script', null, true);
-      pre(ck + 'canvaskit.wasm', 'fetch', 'application/wasm', true);
-      pre('assets/assets/fonts/MiSans-Regular.ttf', 'fetch', 'font', true);
-    })();
-  </script>
-
   <style>
     html, body {
       margin: 0;
@@ -100,6 +79,78 @@
     #cachebar .bar { position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; background: rgba(255,255,255,.15); border-radius: 2px; overflow: hidden; }
     #cachebar .bar i { display: block; height: 100%; width: 0; background: #5B9BFF; transition: width .2s; }
   </style>
+
+  <script>
+    // ===== 启动引导 =====
+    // 1) 大文件放 CDN（GitHub Pages 国内实测 ~80KB/s，CDN ~1.8MB/s）；先探测再决定，失败回退本站。
+    // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
+    // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
+    (function () {
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
+      var KEY = 'jgb_asset_base';
+      var saved = '';
+      try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
+
+      function preload(base) {
+        var ua = navigator.userAgent;
+        var isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/OPR\//.test(ua);
+        var ck = base + (isChromium ? 'canvaskit/chromium/' : 'canvaskit/');
+        function pre(url, as, type, cors) {
+          var l = document.createElement('link');
+          l.rel = 'preload'; l.href = url; l.as = as;
+          if (type) l.type = type;
+          if (cors) l.setAttribute('crossorigin', '');
+          document.head.appendChild(l);
+        }
+        pre(base + 'main.dart.js', 'script', null, !!base);
+        pre(ck + 'canvaskit.js', 'script', null, true);
+        pre(ck + 'canvaskit.wasm', 'fetch', 'application/wasm', true);
+        pre(base + 'assets/assets/fonts/MiSans-Regular.ttf', 'fetch', 'font', true);
+      }
+
+      function boot(base) {
+        window.__ASSET_BASE = base;
+        try { localStorage.setItem(KEY, base); } catch (e) {}
+        preload(base);
+        // 后台缓存预热：告诉 SW 用哪个 base（离线时两边必须一致）
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('sw.js').then(function (reg) {
+            var push = function () {
+              if (reg.active) reg.active.postMessage({ type: 'cache-base', base: base });
+            };
+            push();
+            setTimeout(push, 1500);
+            setTimeout(push, 4000);
+          }).catch(function (e) { console.warn('[PWA] SW 注册失败', e); });
+        }
+        var s = document.createElement('script');
+        s.src = 'flutter_bootstrap.js';
+        s.async = true;
+        document.head.appendChild(s);
+      }
+
+      if (navigator.onLine === false) { boot(saved); return; }
+
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; boot(''); } }, 2500);
+      fetch(CDN + 'version.json?probe=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (!done) { done = true; clearTimeout(timer); boot(r.ok ? CDN : ''); } })
+        .catch(function () { if (!done) { done = true; clearTimeout(timer); boot(''); } });
+    })();
+
+    // 首帧计时 & 启动壳
+    window.__t0 = performance.now();
+    console.log('[BENCH] html_start ' + Math.round(window.__t0));
+    window.addEventListener('flutter-first-frame', function () {
+      window.__ff = performance.now();
+      console.log('[BENCH] first_frame ' + Math.round(window.__ff));
+      var boot = document.getElementById('boot');
+      if (boot) {
+        boot.classList.add('hide');
+        setTimeout(function () { boot.remove(); }, 320);
+      }
+    });
+  </script>
 </head>
 <body>
   <div id="boot">
@@ -115,35 +166,23 @@
   </div>
 
   <script>
-    // ---- 首帧计时 & 启动壳 ----
-    window.__t0 = performance.now();
-    console.log('[BENCH] html_start ' + Math.round(window.__t0));
-    window.addEventListener('flutter-first-frame', function () {
-      window.__ff = performance.now();
-      console.log('[BENCH] first_frame ' + Math.round(window.__ff));
-      var boot = document.getElementById('boot');
-      if (boot) {
-        boot.classList.add('hide');
-        setTimeout(function () { boot.remove(); }, 320);
-      }
-    });
-
-    // ---- Service Worker：尽早注册（不阻塞首屏），显示真实缓存进度 ----
+    // ===== 离线缓存进度条：真实进度，可暂停/继续/失败重试 =====
     (function () {
       if (!('serviceWorker' in navigator)) return;
       var bar = document.getElementById('cachebar');
       var txt = document.getElementById('cacheText');
       var btn = document.getElementById('cacheBtn');
       var prog = document.getElementById('cacheProg');
+      var shown = false;
 
       function show(text, pct, btnLabel) {
-        bar.style.display = 'flex';
+        bar.style.display = 'flex'; shown = true;
         txt.textContent = text;
         prog.style.width = Math.max(0, Math.min(100, pct)) + '%';
         btn.style.display = btnLabel ? 'inline-block' : 'none';
         btn.textContent = btnLabel || '';
       }
-      function hide() { bar.style.display = 'none'; }
+      function hide() { bar.style.display = 'none'; shown = false; }
 
       navigator.serviceWorker.addEventListener('message', function (e) {
         var d = e.data || {};
@@ -162,17 +201,7 @@
         });
         if (msg === 'cache-pause') show('已暂停', 0, '继续');
       });
-
-      // 尽早注册：首访激活后就开始后台预热，二次打开直接命中缓存
-      navigator.serviceWorker.register('sw.js').then(function (reg) {
-        setTimeout(function () {
-          if (reg.active) reg.active.postMessage({ type: 'cache-progress-query' });
-        }, 2500);
-      }).catch(function (e) {
-        console.warn('[PWA] Service Worker 注册失败', e);
-      });
     })();
   </script>
-  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

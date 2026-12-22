@@ -41,10 +41,16 @@ if (!window._flutter) {
 _flutter.buildConfig = {"engineRevision":"af7e796e161ae0bb1ff0758c71a7105418bd9ded","wasmHashes":{"canvaskit.wasm":"fbed517a43e82452404446683f00f2e876d835aed84410695759e67b6bb01cd3","chromium/canvaskit.wasm":"ae8ff1d858140f7b1300ced3fa89fb8c9dce0a400a0f4f1e11f6dcfb3315fdcf","skwasm.wasm":"e540fd5e8303b7b68ec2718cb49e9c421f8ade3075b15e02a7059a62654df9a1","skwasm_heavy.wasm":"565f5cc1cca6ab120f11934b105f01fec4b58b480c82e0889dca93af8e6f8635","webparagraph/canvaskit.wasm":"0ce1b05082efdc8529550e8a01f6ff0593972d55525035010e26f5600aa9f254","wimp.wasm":"e924eaafd801d41e017d178f3fd5cf8a417f641fe35c9ed34a4e1d7582283e0c","sqlite3.wasm":"e7451780e78c56ff864fe9317a0fbcd6aeb2e8de3beba7f5efd963202f7ec3d9"},"builds":[{"compileTarget":"dart2js","renderer":"canvaskit","mainJsPath":"main.dart.js"},{}]};
 
 
-// 记工本：CanvasKit 必须从本站取（默认会去 gstatic.com，国内经常卡死启动）。
-// 另外把首帧之后才需要的事全部放后面，不阻塞启动。
-_flutter.loader.load({
-  config: {
-    canvasKitBaseUrl: "canvaskit/",
-  },
-});
+// 记工本：大文件走 CDN（GitHub Pages 国内实测 ~80KB/s，CDN 实测 ~1.8MB/s），
+// 由 index.html 先探测再决定 base；探测失败自动回退本站，不影响打开。
+(function () {
+  var base = window.__ASSET_BASE || "";
+  var cfg = {
+    canvasKitBaseUrl: base + "canvaskit/",
+  };
+  if (base) {
+    cfg.entrypointBaseUrl = base;
+    cfg.assetBase = base;
+  }
+  _flutter.loader.load({ config: cfg });
+})();
