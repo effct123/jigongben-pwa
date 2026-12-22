@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = 'ddbba07c4c';
+const VERSION = '3c503c156c';
 const CACHE = 'jgb-web-' + VERSION;
 const CDN_HOST = 'cdn.jsdelivr.net';
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
@@ -273,7 +273,8 @@ self.addEventListener('message', (event) => {
     BASE = data.base || '';
     baseKnown = true;
     caches.open(CACHE).then((c) => c.put('__base__', new Response(BASE))).catch(() => {});
-    scheduleWarm(2000);
+    // 启动壳立刻补（引擎 wasm/字体/主包），这是断网能不能起来的底线；预热再排队
+    primeCore().finally(() => scheduleWarm(2000));
     return;
   }
   if (data.type === 'cache-pause') { paused = true; post(progressPayload('paused', 0, WARM.length)); }
