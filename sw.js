@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = 'c7a83b487f';
+const VERSION = 'ddbba07c4c';
 const CACHE = 'jgb-web-' + VERSION;
 const CDN_HOST = 'cdn.jsdelivr.net';
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
@@ -10,7 +10,10 @@ const CORE = [
   'main.dart.js',
   'manifest.json',
   'canvaskit/canvaskit.js',
-  'canvaskit/chromium/canvaskit.js'
+  'canvaskit/chromium/canvaskit.js',
+  'canvaskit/canvaskit.wasm',
+  'canvaskit/chromium/canvaskit.wasm',
+  'assets/assets/fonts/MiSans-Regular.ttf'
 ];
 const WARM = [
   'assets/assets/fonts/MiSans-Regular.ttf',
@@ -181,7 +184,12 @@ async function cacheOne(cache, path) {
 // 启动壳也按 base 取（index.html 例外：永远缓存本站的那一份，导航回退要用它）
 async function primeCore() {
   const cache = await caches.open(CACHE);
-  await Promise.all(CORE.map(async (path) => {
+  const ua0 = (self.navigator && self.navigator.userAgent) || '';
+  const chromium0 = /Chrome|Chromium|Edg\//.test(ua0) && !/OPR\//.test(ua0);
+  const core = CORE.filter((p) => (chromium0
+    ? !/^canvaskit\/canvaskit\.wasm$/.test(p)
+    : !/^canvaskit\/chromium\/canvaskit\.wasm$/.test(p)));
+  await Promise.all(core.map(async (path) => {
     const url = path === 'index.html' ? 'index.html' : urlOf(path);
     try {
       const hit = await cache.match(url, { ignoreSearch: true });
