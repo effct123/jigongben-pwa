@@ -1,7 +1,10 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '7502ebac0f';
-const CACHE = 'jgb-web-' + VERSION;
+const VERSION = 'fc0ba44377';
+// 固定缓存名：发版只做增量补齐，不再让用户整包重下
+const CACHE = 'jgb-web-static';
+const LEGACY = 'jgb-web-';
+const MANIFEST = '__manifest__';
 const CDN_HOST = 'cdn.jsdelivr.net';
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
 const CORE = [
@@ -159,10 +162,11 @@ async function post(payload) {
   for (const c of list) c.postMessage(payload);
 }
 
-function progressPayload(state, done, total) {
+function progressPayload(state, done, total, silent) {
   return {
     type: 'cache-progress', state: state, done: done, total: total,
     pct: total ? Math.round((done / total) * 100) : 0, failed: failed.length,
+    silent: !!silent,
   };
 }
 
@@ -219,7 +223,12 @@ async function warmAll() {
   failed = [];
   const queue = list.slice();
   const cache = await caches.open(CACHE);
-  await post(progressPayload('running', 0, total));
+  // 增量判断：已有一半以上就不用再让用户盯着进度条
+  let pre = 0;
+  for (const p of list) { if (await cache.match(urlOf(p), { ignoreSearch: true })) pre += 1; }
+  const silent = pre >= Math.max(1, Math.floor(total * 0.5));
+  await post(progressPayload('running', pre, total, silent));
+  done = 0;
 
   const worker = async () => {
     while (queue.length) {
@@ -228,16 +237,30 @@ async function warmAll() {
       try { await cacheOne(cache, path); } catch (e) { failed.push(path); }
       done += 1;
       if (done % 3 === 0 || queue.length === 0) {
-        await post(progressPayload(paused ? 'paused' : 'running', done, total));
+        await post(progressPayload(paused ? 'paused' : 'running', pre + done, total, silent));
       }
     }
   };
 
   await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
   warming = false;
-  if (paused) await post(progressPayload('paused', done, total));
-  else if (failed.length) await post(progressPayload('failed', total - failed.length, total));
-  else await post(progressPayload('done', total, total));
+  if (paused) await post(progressPayload('paused', pre + done, total));
+  else if (failed.length) await post(progressPayload('failed', total - failed.length, total, silent));
+  else await post(progressPayload('done', total, total, silent));
+  // 清掉上一版遗留、本版清单里没有的条目，避免缓存越滚越大
+  try {
+    const expect = new Set();
+    for (const p of CORE) expect.add(urlOf(p));
+    for (const p of WARM) expect.add(urlOf(p));
+    for (const k of await cache.keys()) {
+      const u = k.url || '';
+      if (u.indexOf('__base__') !== -1 || u.indexOf(MANIFEST) !== -1) continue;
+      if (expect.has(u)) continue;
+      let keep = false;
+      for (const e of expect) { if (u.endsWith(e)) { keep = true; break; } }
+      if (!keep) await cache.delete(k);
+    }
+  } catch (e) {}
 }
 
 async function readBase() {
@@ -259,13 +282,31 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith('jgb-web-') && k !== CACHE)
-      .map((k) => caches.delete(k)));
     await self.clients.claim();
+    const cache = await caches.open(CACHE);
+    // 版本升级：把旧缓存里的文件本地搬过来（不重新下载），再删旧库
+    try {
+      const keys = await caches.keys();
+      const olds = keys.filter((k) => k.startsWith(LEGACY) && k !== CACHE);
+      for (const k of olds) {
+        try {
+          const oc = await caches.open(k);
+          const reqs = await oc.keys();
+          for (const r of reqs) {
+            const u = r.url || '';
+            if (u.indexOf('__base__') !== -1 || u.indexOf(MANIFEST) !== -1) continue;
+            const exist = await cache.match(u, { ignoreSearch: true });
+            if (exist) continue;
+            const res = await oc.match(r);
+            if (res) await cache.put(u, res.clone());
+          }
+        } catch (e) { console.warn('[SW] 迁移旧缓存失败', k, e); }
+        await caches.delete(k);
+      }
+    } catch (e) { console.warn('[SW] 缓存迁移异常', e); }
     await readBase();
     // 首帧稳定后再开始预热，避免和首屏抢带宽
-    if (baseKnown) scheduleWarm(2500); else scheduleWarm(4000);
+    if (baseKnown) scheduleWarm(1200); else scheduleWarm(2500);
   })());
 });
 
