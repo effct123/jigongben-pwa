@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '1a42e2f440';
+const VERSION = '20e8f1a0e7';
 const CACHE = 'jgb-web-' + VERSION;
 const CDN_HOST = 'cdn.jsdelivr.net';
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
@@ -318,7 +318,7 @@ self.addEventListener('fetch', (event) => {
   // 同源请求若命中不到，按路径后缀回查 CDN 地址的缓存条目
   // （首次安装从 CDN 下载，之后页面走同源，由这里复用缓存，避免每次都重下 6MB 主包）
   async function matchBySuffix(cache, pathname) {
-    const tail = pathname.replace(/^\\//, '');
+    const tail = pathname.charAt(0) === '/' ? pathname.slice(1) : pathname;
     if (!tail) return null;
     const keys = await cache.keys();
     for (const k of keys) {
