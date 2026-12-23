@@ -160721,7 +160721,7 @@ if(s==null){throw"DeferredLoading state error: code with hash '"+a+"' was not lo
 v.deferredInitialized[a]=true},
 deferredLibraryParts:{stats_page:[0,1,2,3,4,5,6],settings_page:[0,1,2,4,7,8,9],mine_page:[0,1,3,5,7,10,11],backup_restore_page:[0,2,3,8,10,12]},
 deferredPartUris:["main.dart.js_5.part.js","main.dart.js_4.part.js","main.dart.js_6.part.js","main.dart.js_3.part.js","main.dart.js_2.part.js","main.dart.js_7.part.js","main.dart.js_1.part.js","main.dart.js_10.part.js","main.dart.js_11.part.js","main.dart.js_9.part.js","main.dart.js_13.part.js","main.dart.js_14.part.js","main.dart.js_12.part.js"],
-deferredPartHashes:["vw2eJe/ZQ/JhQzQBahTc9E1CdaI=","7WwpG1wcK8KcP0O6F0OOEPOQvDI=","iMzZCn1Rk8zBsC5HnC2QRlB+9do=","sfc68bMzWgGEq9ThdFiv9DjisZo=","nCQLEL817ki3YmrcuO3hCFK5ZE8=","OK/6H7c6DgxwCn8xs5KjFChB2Bc=","w376B4/l7+SGSrmkXmTWdZKqMFE=","o9CuhAC6CWP+noR2kbCCzJuO2y0=","/h8W7elfQ6gSq4YU/HYzf0srN0k=","mXuud/SB+jZvhTMeZAjiKLsWOig=","WGN8UtYxwKH1fZEVVYV+AYnOs4w=","fdYjmB+t9rvdQSZhwdIzrVUKTd8=","j9lvPJ9mdgqzfklO3o/FznQfQPw="],
+deferredPartHashes:["vw2eJe/ZQ/JhQzQBahTc9E1CdaI=","7WwpG1wcK8KcP0O6F0OOEPOQvDI=","iMzZCn1Rk8zBsC5HnC2QRlB+9do=","sfc68bMzWgGEq9ThdFiv9DjisZo=","nCQLEL817ki3YmrcuO3hCFK5ZE8=","OK/6H7c6DgxwCn8xs5KjFChB2Bc=","w376B4/l7+SGSrmkXmTWdZKqMFE=","o9CuhAC6CWP+noR2kbCCzJuO2y0=","/h8W7elfQ6gSq4YU/HYzf0srN0k=","37NDYmLnOdi1vmaaGXRejg0m6Bc=","WGN8UtYxwKH1fZEVVYV+AYnOs4w=","fdYjmB+t9rvdQSZhwdIzrVUKTd8=","j9lvPJ9mdgqzfklO3o/FznQfQPw="],
 typeUniverse:{eC:new Map(),tR:{},eT:{},tPV:{},sEA:[]},
 mangledGlobalNames:{k:"int",O:"double",b1:"num",t:"String",G:"bool",bH:"Null",J:"List",D:"Object",ay:"Map",bl:"JSObject"},
 mangledNames:{},
