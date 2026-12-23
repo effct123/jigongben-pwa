@@ -78,6 +78,48 @@
     }
     #cachebar .bar { position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; background: rgba(255,255,255,.15); border-radius: 2px; overflow: hidden; }
     #cachebar .bar i { display: block; height: 100%; width: 0; background: #5B9BFF; transition: width .2s; }
+
+    /* 新版本提示：只在检测到 SW 已切到新版本时出现，点了才刷新，不打断正在记工 */
+    #updbar {
+      position: fixed;
+      left: 50%;
+      top: calc(10px + env(safe-area-inset-top));
+      transform: translateX(-50%) translateY(-12px);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px 8px 14px;
+      border-radius: 999px;
+      background: rgba(28,35,51,.94);
+      color: #fff;
+      font: 12px/1.4 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      box-shadow: 0 8px 22px rgba(12,20,40,.24);
+      z-index: 30;
+      opacity: 0;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    #updbar.show { display: flex; opacity: 1; transform: translateX(-50%) translateY(0); }
+    #updbar button {
+      border: 0; border-radius: 999px; padding: 5px 12px;
+      background: #1F6BFF; color: #fff; font-size: 12px; font-weight: 600;
+    }
+    #updbar .x {
+      background: transparent; color: rgba(255,255,255,.6);
+      font-size: 15px; padding: 0 4px; font-weight: 400;
+    }
+
+    /* 网页版前台通知兜底条（浏览器不支持系统通知时提示，不假装已开启） */
+    #notetip {
+      position: fixed;
+      left: 10px; right: 10px; bottom: 88px;
+      display: none;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: rgba(28,35,51,.92);
+      color: #fff;
+      font: 12px/1.4 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      z-index: 20;
+    }
   </style>
 
   <script>
@@ -86,7 +128,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@335b841a90ae2b37f5ea1b3a8183f04a7999a913/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -204,6 +246,57 @@
     <button id="cacheBtn">暂停</button>
     <div class="bar"><i id="cacheProg"></i></div>
   </div>
+
+  <div id="updbar">
+    <span>新版本已就绪</span>
+    <button id="updBtn">立即更新</button>
+    <button class="x" id="updX" aria-label="稍后">×</button>
+  </div>
+
+  <script>
+    // ===== 新版本提示：SW 已切到新版本时才提示，点了才刷新 =====
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var bar = document.getElementById('updbar');
+      if (!bar) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var shown = false;
+
+      function show() {
+        if (shown) return;
+        shown = true;
+        bar.classList.add('show');
+      }
+
+      document.getElementById('updX').addEventListener('click', function () {
+        bar.classList.remove('show');
+      });
+      document.getElementById('updBtn').addEventListener('click', function () {
+        // 不用强制 skipWaiting：SW 安装即接管，这里只做一次干净刷新。
+        // 数据在 IndexedDB / localStorage，刷新不会丢失记工与账本。
+        try { sessionStorage.setItem('jgb_updating', '1'); } catch (e) {}
+        location.reload();
+      });
+
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        // 首次安装也会触发一次 controllerchange，那种情况不该提示
+        if (!hadController) { hadController = true; return; }
+        show();
+      });
+
+      // 兜底：页面长时间开着，期间有新版本下载完成也会提示
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (!reg) return;
+        reg.addEventListener('updatefound', function () {
+          var w = reg.installing;
+          if (!w) return;
+          w.addEventListener('statechange', function () {
+            if (w.state === 'installed' && navigator.serviceWorker.controller) show();
+          });
+        });
+      }).catch(function () {});
+    })();
+  </script>
 
   <script>
     // ===== 离线缓存进度条：真实进度，可暂停/继续/失败重试 =====
