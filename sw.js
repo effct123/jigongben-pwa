@@ -1,11 +1,12 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '6cac9421d9';
+const VERSION = '3634248fa1';
 // 固定缓存名：发版只做增量补齐，不再让用户整包重下
 const CACHE = 'jgb-web-static';
 const LEGACY = 'jgb-web-';
 const MANIFEST = '__manifest__';
-const CDN_HOST = 'cdn.jsdelivr.net';
+// 允许 jsDelivr 的三个官方镜像域，镜像竞速选谁都能命中缓存
+const CDN_HOST_RE = /^(cdn|fastly|gcore)\.jsdelivr\.net$/;
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
 const CORE = [
   'index.html',
@@ -370,7 +371,7 @@ async function suffixIndex(cache) {
 
 function cacheable(url) {
   if (url.origin === self.location.origin) return true;
-  return url.hostname === CDN_HOST && url.pathname.indexOf(CDN_PATH) !== -1;
+  return CDN_HOST_RE.test(url.hostname) && url.pathname.indexOf(CDN_PATH) !== -1;
 }
 
 self.addEventListener('fetch', (event) => {
