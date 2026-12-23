@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '093d081bb1';
+const VERSION = '741932c962';
 // 固定缓存名：发版只做增量补齐，不再让用户整包重下
 const CACHE = 'jgb-web-static';
 const LEGACY = 'jgb-web-';
@@ -153,6 +153,7 @@ const WARM = [
 let BASE = '';
 let baseKnown = false;
 let warmScheduled = false;
+let minDone = false;
 let warming = false;
 let paused = false;
 let failed = [];
@@ -187,6 +188,31 @@ async function cacheOne(cache, path) {
 }
 
 // 启动壳也按 base 取（index.html 例外：永远缓存本站的那一份，导航回退要用它）
+// 最小可用集：只下「下次启动秒开」必需的 3 件（主包 + 引擎 wasm + 首屏字体）。
+// 先完成它，用户下次进来就命中缓存，不必等 15MB 全下完。
+async function primeMin() {
+  const cache = await caches.open(CACHE);
+  const ua1 = (self.navigator && self.navigator.userAgent) || '';
+  const ch1 = /Chrome|Chromium|Edg\//.test(ua1) && !/OPR\//.test(ua1);
+  const min = [
+    'main.dart.js',
+    ch1 ? 'canvaskit/chromium/canvaskit.wasm' : 'canvaskit/canvaskit.wasm',
+    'assets/assets/fonts/MiSans-Regular.ttf',
+  ];
+  await Promise.all(min.map(async (path) => {
+    const url = urlOf(path);
+    try {
+      const hit = await cache.match(url, { ignoreSearch: true });
+      if (hit) return;
+      const res = await fetch(new Request(url, { mode: BASE ? 'cors' : 'same-origin' }));
+      if (res && (res.ok || res.type === 'opaque')) await cache.put(url, res);
+    } catch (e) {
+      console.warn('[SW] 关键件缓存失败', url, e);
+    }
+  }));
+  try { post(progressPayload('min-ready', 0, WARM.length, true)); } catch (e) {}
+}
+
 async function primeCore() {
   const cache = await caches.open(CACHE);
   const ua0 = (self.navigator && self.navigator.userAgent) || '';
@@ -329,7 +355,15 @@ self.addEventListener('message', (event) => {
     caches.open(CACHE).then((c) => c.put('__base__', new Response(BASE))).catch(() => {});
     // 启动壳延后补：首帧正在抢带宽（main.dart.js + canvaskit ≈14MB），
     // 立刻并发下载 20MB 会让首屏从 8 秒拖到 20 秒以上，用户看到的就是「卡在 logo」。
-    setTimeout(() => { primeCore(); }, 12000);
+    // 先下最小可用集（8 秒后，避开首帧争抢），完成后再补其余启动壳小件。
+    setTimeout(() => {
+      primeMin().then(() => setTimeout(() => { primeCore(); }, 2500));
+    }, 8000);
+    return;
+  }
+  if (data.type === 'cache-min') {
+    // 首帧已出现：此刻主包/wasm 已在浏览器 HTTP 缓存里，搬到 Cache Storage 几乎不花流量。
+    if (!minDone) { minDone = true; primeMin(); }
     return;
   }
   if (data.type === 'cache-start') { paused = false; failed = []; warmAll(); }
