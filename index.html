@@ -128,7 +128,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@54fe86a079b945faee956e5087e6fabff580c2fd/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -153,6 +153,7 @@
       function boot(base) {
         window.__ASSET_BASE = base;
         try { localStorage.setItem(KEY, base); } catch (e) {}
+        console.log('[BOOT] boot base=' + (base || 'origin') + ' t=' + Math.round(performance.now()) + ' mode=' + (window.__fbMode || '') + ' mirror=' + (window.__mirror || ''));
         preload(base);
         // 后台缓存预热：告诉 SW 用哪个 base（离线时两边必须一致）
         if ('serviceWorker' in navigator) {
@@ -197,6 +198,16 @@
       function tryFastBoot() {
         if (fastTried) return;
         fastTried = true;
+        // 上次测速得出的最快镜像，且 pin 未变：直接用，零探测
+        try {
+          var memo = JSON.parse(localStorage.getItem('jgb_mirror') || 'null');
+          if (memo && memo.pin && CDN.indexOf(memo.pin) !== -1 && memo.base) {
+            window.__mirror = 'memo:' + memo.host;
+            window.__fbMode = 'memo';
+            boot(memo.base);
+            return;
+          }
+        } catch (e) {}
         if (!window.caches) { probe(); return; }
         Promise.all([
           hasInCache(['main.dart.js']),
@@ -209,29 +220,62 @@
         }).catch(function (e) { window.__fbMode = 'err:' + e; probe(); });
       }
 
-      // 多镜像竞速：国内 jsDelivr 各域名速度差异很大，谁先答应用谁。
-      // 顺带把探测耗时算进去——先到先赢，全部失败才回退本站。
+      // 换域名但保留路径：字符串 replace 在 CDN 常量已被换成 fastly 时会失效，
+      // 导致三个「镜像」其实是同一个域，白测。
+      function withHost(u, h) {
+        try { var x = new URL(u); x.hostname = h; return x.href; } catch (e) { return u; }
+      }
+
+      // 镜像竞速（测大文件真实带宽，不比 20 字节的 version.json）：
+      // 三个域名各取 main.dart.js 前 64KB，谁快用谁；结果按 pin 记在 localStorage。
       function probe() {
         var hosts = ['cdn.jsdelivr.net', 'fastly.jsdelivr.net', 'gcore.jsdelivr.net'];
-        var mirror = {};
-        hosts.forEach(function (h) { mirror[h] = CDN.replace('cdn.jsdelivr.net', h); });
+        var pin = (CDN.match(/@([0-9a-f]{7,40})/) || [])[1] || '';
         var done = false;
-        function pick(base) {
+        function pick(base, host, why) {
           if (done) return;
           done = true;
           clearTimeout(timer);
+          window.__mirror = (host || 'origin') + ':' + why;
+          try { localStorage.setItem('jgb_mirror', JSON.stringify({ pin: pin, host: host, base: base })); } catch (e) {}
           boot(base);
         }
-        var timer = setTimeout(function () { pick(''); }, 3000);
+        // 全部都没测出结果也不能一直等：4 秒必发车（回退本站）
+        var timer = setTimeout(function () { pick('', '', 'timeout'); }, 4000);
+        var results = [];
         var left = hosts.length;
         hosts.forEach(function (h) {
+          var base = withHost(CDN, h);
           var t0 = Date.now();
-          fetch(mirror[h] + 'version.json?probe=' + Date.now(), { cache: 'no-store' })
-            .then(function (r) {
-              if (r.ok) { window.__mirror = h + ':' + (Date.now() - t0); pick(mirror[h]); }
-              else if (--left === 0) pick('');
-            })
-            .catch(function () { if (--left === 0) pick(''); });
+          var ctl = ('AbortController' in window) ? new AbortController() : null;
+          var killer = setTimeout(function () { if (ctl) ctl.abort(); }, 3500);
+          fetch(base + 'main.dart.js', {
+            headers: { Range: 'bytes=0-32767' }, cache: 'no-store',
+            signal: ctl ? ctl.signal : undefined
+          }).then(function (r) {
+            clearTimeout(killer);
+            if (!r.ok) throw new Error('http ' + r.status);
+            // 镜像若不支持 Range 会返回整包：这里只读到 32KB 就断开，绝不拖走 6MB
+            var rd = r.body.getReader();
+            var got = 0;
+            return (function read() {
+              return rd.read().then(function (res) {
+                if (res.done) return got;
+                got += res.value.byteLength;
+                if (got >= 32768) { try { rd.cancel(); } catch (e) {} return got; }
+                return read();
+              });
+            })();
+          }).then(function (n) {
+            var ms = Math.max(1, Date.now() - t0);
+            var kbs = Math.round(n / ms);
+            results.push({ host: h, base: base, kbs: kbs });
+            console.log('[BOOT] mirror ' + h + ' ' + n + 'B/' + ms + 'ms = ' + kbs + 'KB/s');
+            if (results.length === 1) pick(base, h, 'kbs=' + kbs);
+          }).catch(function () {
+            clearTimeout(killer);
+            if (--left === 0 && results.length === 0) pick('', '', 'allfail');
+          });
         });
       }
 
