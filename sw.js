@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '52956c33ab';
+const VERSION = 'c30c78dce8';
 // 固定缓存名：发版只做增量补齐，不再让用户整包重下
 const CACHE = 'jgb-web-static';
 const LEGACY = 'jgb-web-';
@@ -326,8 +326,9 @@ self.addEventListener('message', (event) => {
     baseKnown = true;
     suffixMap = null;
     caches.open(CACHE).then((c) => c.put('__base__', new Response(BASE))).catch(() => {});
-    // 启动壳立刻补（引擎 wasm/字体/主包），这是断网能不能起来的底线
-    primeCore();
+    // 启动壳延后补：首帧正在抢带宽（main.dart.js + canvaskit ≈14MB），
+    // 立刻并发下载 20MB 会让首屏从 8 秒拖到 20 秒以上，用户看到的就是「卡在 logo」。
+    setTimeout(() => { primeCore(); }, 12000);
     return;
   }
   if (data.type === 'cache-start') { paused = false; failed = []; warmAll(); }
