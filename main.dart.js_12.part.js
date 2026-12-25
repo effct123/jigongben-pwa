@@ -4,7 +4,7 @@ this.a=e},
 bWO(){return new B.vs(null)},
 bO7(d,e,f,g,h,i){return new B.an3(i,d,f,h,e,g,null)},
 j0(d,e,f){var x=null,w=A.w(e,x,x,x,x,x,A.F(x,x,A.l(d).ax.a===C.r?C.a4:C.M,x,x,x,x,x,x,x,x,12,x,x,x,x,x,!0,x,x,x,x,x,x,x,x),x,x,x)
-return new A.ac(D.Dw,A.ad(A.b([new A.aD(82,x,w,x),A.aZ(I.bCf(f,A.F(x,x,A.l(d).ax.a===C.r?C.t:C.a0,x,x,x,x,x,x,x,x,12,x,x,x,x,1.45,!0,x,x,x,x,x,x,x,x)),1)],y.p),C.a7,C.v,C.x,0,x),x)},
+return new A.ac(D.Dx,A.ad(A.b([new A.aD(82,x,w,x),A.aZ(I.bCf(f,A.F(x,x,A.l(d).ax.a===C.r?C.t:C.a0,x,x,x,x,x,x,x,x,12,x,x,x,x,1.45,!0,x,x,x,x,x,x,x,x)),1)],y.p),C.a7,C.v,C.x,0,x),x)},
 bPq(d){if(d<1024)return""+d+" B"
 if(d<1048576)return C.i.ah(d/1024,1)+" KB"
 return C.i.ah(d/1024/1024,2)+" MB"},
@@ -132,20 +132,20 @@ for(w=new A.dX(a1,a1.r,a1.e);w.q();){v=w.d
 if(!d.n(0,v))throw A.e(B.dm("unsupported_field","\u65e7\u683c\u5f0f "+B.bzB(a2)+" \u51fa\u73b0\u672a\u652f\u6301\u5b57\u6bb5\uff1a"+v,v,h,h))}u=a1.h(0,"version")
 if(typeof u!="string"||u!==B.bzB(a2))throw A.e(B.dm("format_mismatch","version \u5b57\u6bb5\u4e0e\u5df2\u8bc6\u522b\u683c\u5f0f\u4e0d\u4e00\u81f4\uff1a"+A.h(u),"version",h,h))
 t=B.bwH(a1.h(0,k),k)
-if(t==null||t<=0)throw A.e(D.a4n)
+if(t==null||t<=0)throw A.e(D.a4o)
 s=h
 if(x){r=a1.h(0,f)
 if(typeof r=="string"&&r.length!==0)s=r
-else e.push(D.a4g)}q=a1.h(0,j)
-if(!a1.W(j))throw A.e(D.a4q)
+else e.push(D.a4h)}q=a1.h(0,j)
+if(!a1.W(j))throw A.e(D.a4r)
 p=B.bB8(q,j,!0,e)
-if(p.length===0&&a2===D.uu)e.push(D.a4f)
+if(p.length===0&&a2===D.uu)e.push(D.a4g)
 d=y.d
 o=A.b([],d)
-if(a0){if(!a1.W(g))throw A.e(D.a4v)
+if(a0){if(!a1.W(g))throw A.e(D.a4w)
 C.n.O(o,B.bB8(a1.h(0,g),g,!1,e))}n=A.b([],d)
 if(a1.W(i))C.n.O(n,B.bB8(a1.h(0,i),i,!1,e))
-else e.push(D.a4h)
+else e.push(D.a4i)
 B.c0c(o,t,e)
 B.c0e(p,t,e)
 B.c0f(n,t,e)
@@ -159,7 +159,7 @@ x.push("advances")
 a0=x.length
 m=0
 for(;m<x.length;x.length===a0||(0,A.x)(x),++m){l=x[m]
-e.push(new B.fG("format_limitation",l,h,h,"\u65e7\u683c\u5f0f "+B.bzB(a2)+" \u4e0d\u5305\u542b "+l+" \u8868\uff1b\u8be5\u8868\u4fdd\u6301\u76ee\u6807\u5e93\u539f\u72b6\uff0c\u4e0d\u4f1a\u88ab\u4f2a\u9020\u8865\u9f50",D.hQ))}if(C.n.hx(p,new B.aKj()))e.push(D.a4i)
+e.push(new B.fG("format_limitation",l,h,h,"\u65e7\u683c\u5f0f "+B.bzB(a2)+" \u4e0d\u5305\u542b "+l+" \u8868\uff1b\u8be5\u8868\u4fdd\u6301\u76ee\u6807\u5e93\u539f\u72b6\uff0c\u4e0d\u4f1a\u88ab\u4f2a\u9020\u8865\u9f50",D.hQ))}if(C.n.hx(p,new B.aKj()))e.push(D.a4j)
 d=A.b([],d)
 for(a0=new A.dX(a1,a1.r,a1.e);a0.q();)d.push(a0.d)
 return new B.aKi(a2,u,t,s,o,p,n,e,a3,a4,d)},
@@ -211,7 +211,7 @@ if(q!=null&&typeof q!="number")throw A.e(B.dm(m,"salaryPaid \u7b2c "+x+" \u884c 
 c0c(d,e,f){var x,w,v,u,t,s,r,q,p,o="ledgers",n="missing_field",m="createdAt",l=y.N,k=A.v(l,y.S)
 for(x=e,w=y.X,v=0;v<d.length;++v){u=d[v]
 for(t=J.aF(u.gdh());t.q();){s=t.gL()
-if(!D.zp.n(0,s))throw A.e(B.dm("unsupported_field","ledgers \u7b2c "+v+" \u884c\u51fa\u73b0\u672a\u652f\u6301\u5b57\u6bb5\uff1a"+s,s,v,o))}r=u.h(0,"id")
+if(!D.zq.n(0,s))throw A.e(B.dm("unsupported_field","ledgers \u7b2c "+v+" \u884c\u51fa\u73b0\u672a\u652f\u6301\u5b57\u6bb5\uff1a"+s,s,v,o))}r=u.h(0,"id")
 if(typeof r!="string"||C.o.ce(r).length===0)throw A.e(B.dm(n,"ledgers \u7b2c "+v+" \u884c\u7f3a\u5c11\u6709\u6548 id","id",v,o))
 if(k.h(0,r)!=null)throw A.e(B.dm("duplicate_primary_key","ledgers \u6e90\u6587\u4ef6\u5185 id \u91cd\u590d\uff1a"+r,"id",v,o))
 k.k(0,r,v)
@@ -303,22 +303,22 @@ bkM:function bkM(d){this.a=d},
 bmj:function bmj(d){this.a=d},
 d_(d,e,f,g){return new B.dS(d,e,g,f)},
 bWR(d){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j=null,i="missing_field",h=y.G
-if(!h.b(d))throw A.e(D.a4A)
+if(!h.b(d))throw A.e(D.a4B)
 x=y.N
 w=y.X
 v=A.eI(d,x,w)
 u=v.h(0,"table")
 t=v.h(0,"columns")
-if(typeof u!="string"||C.o.ce(u).length===0)throw A.e(D.a4Y)
+if(typeof u!="string"||C.o.ce(u).length===0)throw A.e(D.a4Z)
 if(!y.j.b(t)||J.ec(t))throw A.e(B.d_(i,"\u8868 "+u+" \u6ca1\u6709\u5b57\u6bb5\u5b9a\u4e49",j,j))
 s=A.b([],y.T)
 for(r=J.aF(t);r.q();){q=r.gL()
-if(!h.b(q))A.W(D.a4K)
+if(!h.b(q))A.W(D.a4L)
 v=A.eI(q,x,w)
 p=v.h(0,"name")
 o=v.h(0,"affinity")
 n=v.h(0,"primaryKeyOrder")
-if(typeof p!="string"||C.o.ce(p).length===0)A.W(D.a4E)
+if(typeof p!="string"||C.o.ce(p).length===0)A.W(D.a4F)
 if(typeof o!="string"||!D.bGq.n(0,o))A.W(B.d_("invalid_field_type","\u5b57\u6bb5 "+p+" \u7684\u7c7b\u578b\u672a\u77e5\uff1a"+A.h(o),j,j))
 if(!A.dR(n)||n<0)A.W(B.d_(i,"\u5b57\u6bb5 "+p+" \u7684\u4e3b\u952e\u987a\u5e8f\u975e\u6cd5",j,j))
 m=v.h(0,"notNull")
@@ -392,7 +392,7 @@ x.push(A.O(["table",q.a,"columns",p,"primaryKey",o],v,u))}return A.y5(C.fM.cu(C.
 bzC(d){var x,w,v,u,t,s,r=A.v(y.N,y.e)
 for(x=d.length,w=0;w<x;++w){v=d[w]
 r.k(0,v.a.a,v)}u=A.b([],y.x)
-for(w=0;w<7;++w){v=r.P(0,D.yd[w])
+for(w=0;w<7;++w){v=r.P(0,D.ye[w])
 if(v!=null)u.push(v)}x=r.$ti.i("bP<1>")
 t=A.N(new A.bP(r,x),x.i("y.E"))
 C.n.kS(t)
@@ -400,7 +400,7 @@ for(x=t.length,w=0;w<t.length;t.length===x||(0,A.x)(t),++w){s=r.h(0,t[w])
 s.toString
 u.push(s)}return u},
 bGS(a2){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e=null,d="legacy_format",a0="\uff0c\u8bf7\u7ee7\u7eed\u4f7f\u7528\u65e7\u7248 JSON \u5bfc\u5165\u5165\u53e3",a1="integrity"
-if(J.ec(a2))throw A.e(D.a4P)
+if(J.ec(a2))throw A.e(D.a4Q)
 x=null
 try{x=C.aL.wv(a2,!1)}catch(t){w=A.R(t)
 s=B.d_("invalid_encoding","\u5907\u4efd\u6587\u4ef6\u4e0d\u662f UTF-8 \u6587\u672c\uff1a"+A.h(w),e,e)
@@ -408,40 +408,40 @@ throw A.e(s)}v=null
 try{v=C.ba.ro(x,e)}catch(t){u=A.R(t)
 s=B.d_("invalid_json","\u5907\u4efd JSON \u65e0\u6cd5\u89e3\u6790\uff1a"+A.h(u),e,e)
 throw A.e(s)}s=y.G
-if(!s.b(v))throw A.e(D.a4W)
+if(!s.b(v))throw A.e(D.a4X)
 r=y.N
 q=y.X
 p=A.eI(v,r,q)
 o=p.h(0,"format")
 if(o==null){n=p.h(0,"version")
 if(typeof n=="string"&&D.bGl.n(0,n))throw A.e(B.d_(d,"\u68c0\u6d4b\u5230\u65e7\u683c\u5f0f "+n+a0,e,e))
-throw A.e(D.a4y)}if(!J.i(o,"backup-2")){if(typeof o=="string"&&D.a0I.n(0,o))throw A.e(B.d_(d,"\u68c0\u6d4b\u5230\u65e7\u683c\u5f0f "+o+a0,e,e))
+throw A.e(D.a4z)}if(!J.i(o,"backup-2")){if(typeof o=="string"&&D.a0J.n(0,o))throw A.e(B.d_(d,"\u68c0\u6d4b\u5230\u65e7\u683c\u5f0f "+o+a0,e,e))
 throw A.e(B.d_("invalid_format","\u4e0d\u652f\u6301\u7684\u5907\u4efd\u683c\u5f0f\uff1a"+A.h(o),e,e))}m=p.h(0,"formatVersion")
-if(!A.dR(m))throw A.e(D.a4V)
+if(!A.dR(m))throw A.e(D.a4W)
 if(m!==2)throw A.e(B.d_("unsupported_version","\u4e0d\u652f\u6301\u7684 backup-2 \u7248\u672c\uff1a"+A.h(m)+"\uff0c\u5f53\u524d\u53ea\u63a5\u53d7 2",e,e))
 l=p.h(0,a1)
-if(!s.b(l))throw A.e(D.a4Q)
+if(!s.b(l))throw A.e(D.a4R)
 k=A.eI(l,r,q)
-if(!J.i(k.h(0,"algorithm"),"sha256"))throw A.e(D.a4T)
+if(!J.i(k.h(0,"algorithm"),"sha256"))throw A.e(D.a4U)
 j=k.h(0,"payloadSha256")
 i=k.h(0,"payloadBytes")
-if(typeof j!="string"||!A.dR(i)||i<0)throw A.e(D.a4D)
+if(typeof j!="string"||!A.dR(i)||i<0)throw A.e(D.a4E)
 h=A.eI(p,r,q)
 h.P(0,a1)
 g=A.pn(B.h_(h),e,e)
 f=A.y5(C.fM.cu(C.bf.cu(g)).a)
 s=C.bf.cu(g)
-if(f!==j||s.length!==i)throw A.e(D.a4w)
+if(f!==j||s.length!==i)throw A.e(D.a4x)
 return B.bWP(h)},
 bWP(b1){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1=null,a2="duplicate_table",a3="table",a4=b1.h(0,"backupId"),a5=b1.h(0,"createdAt"),a6=b1.h(0,"appVersion"),a7=b1.h(0,"schemaVersion"),a8=b1.h(0,"schemaFingerprint"),a9=b1.h(0,"schema"),b0=b1.h(0,"tables")
-if(typeof a4!="string"||C.o.ce(a4).length===0)throw A.e(D.a4F)
-if(typeof a5!="string")throw A.e(D.a4Z)
+if(typeof a4!="string"||C.o.ce(a4).length===0)throw A.e(D.a4G)
+if(typeof a5!="string")throw A.e(D.a5_)
 x=null
-try{x=A.aC2(a5).xs()}catch(w){throw A.e(D.a4N)}if(typeof a6!="string")throw A.e(D.a4U)
-if(!A.dR(a7)||a7<0)throw A.e(D.a4O)
-if(typeof a8!="string"||a8.length!==64)throw A.e(D.a4X)
+try{x=A.aC2(a5).xs()}catch(w){throw A.e(D.a4O)}if(typeof a6!="string")throw A.e(D.a4V)
+if(!A.dR(a7)||a7<0)throw A.e(D.a4P)
+if(typeof a8!="string"||a8.length!==64)throw A.e(D.a4Y)
 v=y.j
-if(!v.b(a9)||!v.b(b0))throw A.e(D.a4H)
+if(!v.b(a9)||!v.b(b0))throw A.e(D.a4I)
 u=A.b([],y.k)
 for(t=J.aF(a9);t.q();)u.push(B.bWR(t.gL()))
 t=y.N
@@ -449,24 +449,24 @@ s=A.v(t,y.O)
 for(r=u.length,q=0;q<u.length;u.length===r||(0,A.x)(u),++q){p=u[q]
 o=p.a
 if(!s.W(o))s.k(0,o,p)
-else throw A.e(B.d_(a2,"\u8868\u5b9a\u4e49\u91cd\u590d\uff1a"+o,a1,o))}if(B.bzD(u)!==a8)throw A.e(D.a4x)
+else throw A.e(B.d_(a2,"\u8868\u5b9a\u4e49\u91cd\u590d\uff1a"+o,a1,o))}if(B.bzD(u)!==a8)throw A.e(D.a4y)
 n=A.b([],y.x)
 m=A.az(t)
 for(u=J.aF(b0),r=y.G;u.q();){l=u.gL()
-if(!r.b(l)||typeof l.h(0,a3)!="string")throw A.e(D.a4C)
+if(!r.b(l)||typeof l.h(0,a3)!="string")throw A.e(D.a4D)
 k=A.bi(l.h(0,a3))
 if(!m.D(0,k))throw A.e(B.d_(a2,"\u6570\u636e\u8868\u91cd\u590d\uff1a"+k,a1,k))
 p=s.P(0,k)
 if(p==null)throw A.e(B.d_("unknown_table","\u6570\u636e\u8868\u6ca1\u6709 schema\uff1a"+k,a1,k))
 n.push(B.bWS(l,p))}if(s.a!==0)throw A.e(B.d_("missing_table","schema \u4e2d\u58f0\u660e\u7684\u8868\u6ca1\u6709\u6570\u636e\uff1a"+s.gdh().cg(0,","),a1,a1))
 j=b1.h(0,"inventory")
-if(!r.b(j))throw A.e(D.a4J)
+if(!r.b(j))throw A.e(D.a4K)
 i=A.eI(j,t,y.X)
-if(!J.i(i.h(0,"tableCount"),n.length)||!J.i(i.h(0,"totalRows"),C.n.h7(n,0,new B.axu(),y.S)))throw A.e(D.a4S)
+if(!J.i(i.h(0,"tableCount"),n.length)||!J.i(i.h(0,"totalRows"),C.n.h7(n,0,new B.axu(),y.S)))throw A.e(D.a4T)
 h=i.h(0,"tables")
-if(!v.b(h))throw A.e(D.a4z)
+if(!v.b(h))throw A.e(D.a4A)
 for(v=J.aF(h);v.q();){l=v.gL()
-if(!r.b(l))throw A.e(D.a4G)
+if(!r.b(l))throw A.e(D.a4H)
 g=l.h(0,a3)
 f=l.h(0,"rowCount")
 u=n.length
@@ -547,7 +547,7 @@ q=typeof q=="string"?q:""
 if(q.length!==0&&!u.n(0,q))B.yG(a0,r,"value",q)}}},
 bWV(a7){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1,a2,a3="invalid_id",a4=a7.a,a5=a4.gQq(),a6=A.jJ(a5,A.a2(a5).c)
 a5=a4.a
-x=D.W5.h(0,a5)
+x=D.W6.h(0,a5)
 if(x!=null)for(w=x.length,v=0;v<w;++v){u=x[v]
 if(!a6.n(0,u))throw A.e(B.d_("missing_primary_key","\u8868 "+a5+" \u7f3a\u5c11\u4e1a\u52a1\u4e3b\u952e\u5b57\u6bb5 "+u,null,a5))}w=a4.gzV()
 t=new A.a0(w,new B.axM(),A.a2(w).i("a0<1,r>")).kg(0)
@@ -700,7 +700,7 @@ ea(d){return!1}}
 B.Y7.prototype={
 H(){return"_RestoreUiMode."+this.b}}
 B.vs.prototype={
-a2(){return new B.U9(M.OR,C.Wl,C.bp)}}
+a2(){return new B.U9(M.OS,C.Wm,C.bp)}}
 B.U9.prototype={
 aq(){this.aH()
 this.tG()},
@@ -770,8 +770,8 @@ break
 case 1:return A.n(v,w)}})
 return A.o($async$GU,w)},
 gWN(){var x,w,v=this.Q
-for(x=0;x<4;++x){w=v.h(0,C.y8[x])
-if((w==null?0:w)>0)return!1}for(x=0;x<3;++x){w=v.h(0,D.PN[x])
+for(x=0;x<4;++x){w=v.h(0,C.y9[x])
+if((w==null?0:w)>0)return!1}for(x=0;x<3;++x){w=v.h(0,D.PO[x])
 if((w==null?0:w)>1)return!1}return!0},
 gO1(){var x,w=this.as
 if(w==null)return!1
@@ -879,7 +879,7 @@ var $async$BD=A.q(function(d,e){if(d===1){t.push(e)
 x=u}for(;;)switch(x){case 0:s.G(new B.b2i(s))
 u=4
 x=7
-return A.c($.bAx.bM().JU(C.PD,"\u9009\u62e9\u8bb0\u5de5\u672c\u5907\u4efd\u6587\u4ef6",C.Ek,!0),$async$BD)
+return A.c($.bAx.bM().JU(C.PE,"\u9009\u62e9\u8bb0\u5de5\u672c\u5907\u4efd\u6587\u4ef6",C.El,!0),$async$BD)
 case 7:r=e
 if(r==null||J.ec(r.a)){if(s.c==null){x=1
 break}s.G(new B.b2j(s))
@@ -924,7 +924,7 @@ e=s.ch
 if(s.r||g==null||f==null||e==null){x=1
 break}if(s.gO1()&&s.CW==null){s.oo("\u8bf7\u5148\u9009\u62e9\u76ee\u6807\u8d26\u672c\u3002")
 x=1
-break}x=e===D.AU?3:4
+break}x=e===D.AV?3:4
 break
 case 3:x=5
 return A.c(s.aHi(g),$async$pQ)
@@ -1070,7 +1070,7 @@ v=q.c
 v.toString
 u=y.p
 w=A.a5(p,A.ad(A.b([A.bc(D.agG,A.l(v).ax.b,p,20),C.cx,D.aeG],u),C.a7,C.v,C.x,0,p),C.B,p,p,new A.a8(x,p,p,w,p,p,C.P),p,p,p,C.jO,p,p,p)
-x=F.m8(!q.r,16,!1,50,H.EL,"\u751f\u6210 backup-2 \u5e76\u9009\u62e9\u4fdd\u5b58\u4f4d\u7f6e",!1,q.gaHy(),E.hB,p)
+x=F.m8(!q.r,16,!1,50,H.EM,"\u751f\u6210 backup-2 \u5e76\u9009\u62e9\u4fdd\u5b58\u4f4d\u7f6e",!1,q.gaHy(),E.hB,p)
 v=q.Q.h(0,"records")
 if(v==null)v=0
 t=q.Q.h(0,"salary_paid")
@@ -1116,10 +1116,10 @@ v.push(C.c5)
 w=A.b([],u)
 if(q.gWN()&&q.ch===D.u4){t=q.c
 t.toString
-w.push(new A.ac(C.ot,A.w("\u7a7a\u5e93\u5224\u5b9a\u4e3a\u53ef\u6062\u590d\u3002\u5168\u65b0\u5b89\u88c5\u7684\u9ed8\u8ba4\u8d26\u672c/\u65b9\u6848/\u8bbe\u7f6e\u4e0d\u4f1a\u963b\u6321\u672c\u6b21\u7a7a\u5e93\u6062\u590d\uff0c\u4f46\u5b83\u4eec\u4e0d\u4f1a\u88ab\u5220\u9664\u3002",p,p,p,p,p,A.F(p,p,A.l(t).ax.a===C.r?C.a4:C.M,p,p,p,p,p,p,p,p,12,p,p,p,p,p,!0,p,p,p,p,p,p,p,p),p,p,p),p))}t=q.ch===D.AU
+w.push(new A.ac(C.ot,A.w("\u7a7a\u5e93\u5224\u5b9a\u4e3a\u53ef\u6062\u590d\u3002\u5168\u65b0\u5b89\u88c5\u7684\u9ed8\u8ba4\u8d26\u672c/\u65b9\u6848/\u8bbe\u7f6e\u4e0d\u4f1a\u963b\u6321\u672c\u6b21\u7a7a\u5e93\u6062\u590d\uff0c\u4f46\u5b83\u4eec\u4e0d\u4f1a\u88ab\u5220\u9664\u3002",p,p,p,p,p,A.F(p,p,A.l(t).ax.a===C.r?C.a4:C.M,p,p,p,p,p,p,p,p,12,p,p,p,p,p,!0,p,p,p,p,p,p,p,p),p,p,p),p))}t=q.ch===D.AV
 s=t?"\u786e\u8ba4\u5e76\u8986\u76d6\u6062\u590d":"\u5f00\u59cb\u6062\u590d"
-r=t?H.EK:D.ag_
-t=t?E.wy:E.hB
+r=t?H.EL:D.ag_
+t=t?E.wz:E.hB
 w.push(F.m8(q.ga9F(),16,!1,50,r,s,q.r,q.gaZe(),t,p))
 if(!q.ga9F()){t=q.gO1()&&q.CW==null?"\u8bf7\u5148\u9009\u62e9\u76ee\u6807\u8d26\u672c\u3002":"\u8bf7\u5148\u9009\u62e9\u5907\u4efd\u6587\u4ef6\u5e76\u9009\u62e9\u6062\u590d\u6a21\u5f0f\u3002"
 s=q.c
@@ -1142,7 +1142,7 @@ d=A.l(d)
 x=h.c
 x.toString
 v=a1.a
-u=D.yt.h(0,v)
+u=D.yu.h(0,v)
 x=B.j0(x,"\u8bc6\u522b\u683c\u5f0f",u==null?v.b:u)
 v=h.c
 v.toString
@@ -1197,9 +1197,9 @@ r=A.bc(D.agF,A.l(s).ax.a===C.r?C.a4:C.M,o,15)
 q=this.c
 q.toString
 s=A.l(q).ax.a===C.r?C.a4:C.M
-w.push(new A.ac(D.Dw,A.ad(A.b([new A.ac(C.vH,r,o),C.bq,new A.i5(1,C.dS,A.w(t,o,o,o,o,o,new A.H(!0,s,o,o,o,o,12,o,o,o,o,o,1.5,o,o,o,o,o,o,o,o,o,o,o,o,o),o,o,o),o)],x),C.a7,C.v,C.x,0,o),o))}return w},
+w.push(new A.ac(D.Dx,A.ad(A.b([new A.ac(C.vI,r,o),C.bq,new A.i5(1,C.dS,A.w(t,o,o,o,o,o,new A.H(!0,s,o,o,o,o,12,o,o,o,o,o,1.5,o,o,o,o,o,o,o,o,o,o,o,o,o),o,o,o),o)],x),C.a7,C.v,C.x,0,o),o))}return w},
 aEK(d){var x=this,w=x.gWN()?"\u5f53\u524d\u5e93\u53ea\u6709\u9ed8\u8ba4\u8d26\u672c/\u65b9\u6848/\u8bbe\u7f6e\uff0c\u6ca1\u6709\u4e1a\u52a1\u8bb0\u5f55\uff1b\u6ee1\u8db3\u7a7a\u5e93\u6761\u4ef6\u3002":"\u5f53\u524d\u5e93\u5df2\u6709\u4e1a\u52a1\u6570\u636e\uff0c\u670d\u52a1\u5c42\u4f1a\u62d2\u7edd\u7a7a\u5e93\u6062\u590d\u3002",v=x.ch,u=!x.r
-v=A.b([B.bO7(w,u,D.agB,new B.b27(x),v===D.u4,"\u7a7a\u5e93\u6062\u590d"),B.bO7("\u540c\u952e\u540c\u5185\u5bb9\u8df3\u8fc7\uff1b\u540c\u952e\u4e0d\u540c\u5185\u5bb9\u62a5\u544a\u51b2\u7a81\u5e76\u8df3\u8fc7\uff0c\u4e0d\u8986\u76d6\u73b0\u6709\u884c\u3002",u,D.agH,new B.b28(x),v===D.AT,"\u5408\u5e76\u6062\u590d")],y.p)
+v=A.b([B.bO7(w,u,D.agB,new B.b27(x),v===D.u4,"\u7a7a\u5e93\u6062\u590d"),B.bO7("\u540c\u952e\u540c\u5185\u5bb9\u8df3\u8fc7\uff1b\u540c\u952e\u4e0d\u540c\u5185\u5bb9\u62a5\u544a\u51b2\u7a81\u5e76\u8df3\u8fc7\uff0c\u4e0d\u8986\u76d6\u73b0\u6709\u884c\u3002",u,D.agH,new B.b28(x),v===D.AU,"\u5408\u5e76\u6062\u590d")],y.p)
 v.push(D.bBl)
 return new B.mT("\u9009\u62e9\u6062\u590d\u6a21\u5f0f","\u4e09\u79cd\u6a21\u5f0f\u72ec\u7acb\u9009\u62e9\uff0c\u9ed8\u8ba4\u4e0d\u9009\u4e2d\uff1b\u4e0d\u4f1a\u81ea\u52a8\u9009\u62e9\u8986\u76d6\u3002",null,A.ag(v,C.A,null,C.v,C.x),null)},
 aFg(){var x,w,v,u,t,s,r,q=this,p=null,o=C.n.cg(q.ay,"\u3001"),n=J.ec(q.z),m=q.c
@@ -1215,7 +1215,7 @@ u=A.b([],y.I)
 for(x=J.aF(q.z),t=y.r;x.q();){s=x.gL()
 r=s.a
 u.push(new G.q4(r,A.w(s.b+"\uff08"+r+"\uff09",p,1,C.aO,p,p,p,p,p,p),C.fI,p,t))}x=q.r?p:new B.b2a(q)
-m=A.a5(p,new B.EX(G.bId(D.bOM,!0,u,x,v,y.N),p),C.B,p,p,new A.a8(n,p,w,m,p,p,C.P),p,p,p,K.DF,p,p,p)
+m=A.a5(p,new B.EX(G.bId(D.bOM,!0,u,x,v,y.N),p),C.B,p,p,new A.a8(n,p,w,m,p,p,C.P),p,p,p,K.DG,p,p,p)
 w=q.c
 w.toString
 n=A.ag(A.b([m,C.ao,A.w("\u786e\u8ba4\u540e\uff0c\u6587\u4ef6\u5185\u8bb0\u5f55\u7684 ledger_id \u4f1a\u6620\u5c04\u5230\u4f60\u9009\u62e9\u7684\u8d26\u672c\uff1b\u4e0d\u4f1a\u81ea\u52a8\u9009\u7b2c\u4e00\u4e2a\u8d26\u672c\uff0c\u4e5f\u4e0d\u4f1a\u4f2a\u9020\u6e90\u8d26\u672c ID\u3002",p,p,p,p,p,A.F(p,p,A.l(w).ax.a===C.r?C.a4:C.M,p,p,p,p,p,p,p,p,12,p,p,p,p,p,!0,p,p,p,p,p,p,p,p),p,p,p)],y.p),C.bA,p,C.v,C.x)}return new B.mT("\u9009\u62e9\u76ee\u6807\u8d26\u672c","\u8be5\u65e7\u683c\u5f0f\u6ca1\u6709\u53ef\u7528\u6e90\u8d26\u672c "+o+"\u3002\u5fc5\u987b\u660e\u786e\u9009\u62e9\u76ee\u6807\u8d26\u672c\u540e\u624d\u80fd\u6062\u590d\u3002",C.ck,n,p)},
@@ -1225,7 +1225,7 @@ i=B.j0(i,"\u72b6\u6001",n?"\u6210\u529f":"\u5931\u8d25\uff1a"+p.Xr(d))
 x=p.c
 x.toString
 if(m==null)w="\u672a\u77e5\uff08\u672a\u8bc6\u522b\uff09"
-else{w=D.yt.h(0,m)
+else{w=D.yu.h(0,m)
 if(w==null)w=m.b}w=B.j0(x,"\u683c\u5f0f",w)
 x=p.c
 x.toString
@@ -1496,7 +1496,7 @@ var $async$BT=A.q(function(e,f){if(e===1)return A.m(f,w)
 for(;;)switch(x){case 0:v=A.hh(d)
 x=2
 return A.c(v.il(),$async$BT)
-case 2:if(!f)throw A.e(D.a4s)
+case 2:if(!f)throw A.e(D.a4t)
 x=3
 return A.c(v.mn(0),$async$BT)
 case 3:return A.n(null,w)}})
@@ -1507,18 +1507,18 @@ t=B.dm("invalid_encoding","\u5907\u4efd\u6587\u4ef6\u4e0d\u662f UTF-8 \u6587\u67
 throw A.e(t)}w=null
 try{w=C.ba.ro(r,s)}catch(u){v=A.R(u)
 t=B.dm("invalid_json","\u5907\u4efd JSON \u65e0\u6cd5\u89e3\u6790\uff1a"+A.h(v),s,s,s)
-throw A.e(t)}if(!y.G.b(w))throw A.e(D.a4k)
+throw A.e(t)}if(!y.G.b(w))throw A.e(D.a4l)
 return A.eI(w,y.N,y.X)},
 X1(d){var x,w=null,v="unknown_format",u=d.h(0,"format")
-if(u!=null){if(typeof u!="string"||C.o.ce(u).length===0)throw A.e(D.a4r)
-if(u==="backup-2"){if(d.W("version"))throw A.e(D.a4p)
-return D.hk}if(D.a0I.n(0,u))throw A.e(B.dm("format_conflict","\u65e7\u683c\u5f0f\u4e0d\u5e94\u4f7f\u7528 format \u5b57\u6bb5\uff1a"+u+"\uff1b\u62d2\u7edd\u6309 format \u731c\u6d4b",w,w,w))
+if(u!=null){if(typeof u!="string"||C.o.ce(u).length===0)throw A.e(D.a4s)
+if(u==="backup-2"){if(d.W("version"))throw A.e(D.a4q)
+return D.hk}if(D.a0J.n(0,u))throw A.e(B.dm("format_conflict","\u65e7\u683c\u5f0f\u4e0d\u5e94\u4f7f\u7528 format \u5b57\u6bb5\uff1a"+u+"\uff1b\u62d2\u7edd\u6309 format \u731c\u6d4b",w,w,w))
 throw A.e(B.dm(v,"\u4e0d\u652f\u6301\u7684\u5907\u4efd\u683c\u5f0f\u6807\u8bc6\uff1a"+u,w,w,w))}x=d.h(0,"version")
 if(typeof x=="string")switch(x){case"backup-1":return D.uu
 case"auto-backup-1":return D.jp
 case"upgrade-backup":return D.uv
-default:throw A.e(B.dm(v,"\u4e0d\u652f\u6301\u7684\u5907\u4efd\u7248\u672c\u6807\u8bc6\uff1a"+x,w,w,w))}if(d.W("backupVersion"))throw A.e(D.a4j)
-throw A.e(D.a4l)}}
+default:throw A.e(B.dm(v,"\u4e0d\u652f\u6301\u7684\u5907\u4efd\u7248\u672c\u6807\u8bc6\uff1a"+x,w,w,w))}if(d.W("backupVersion"))throw A.e(D.a4k)
+throw A.e(D.a4m)}}
 B.aKi.prototype={
 bio(){var x=this,w=x.a,v=A.oi(x.c,0,!1),u=x.f.length,t=x.r.length,s=A.O(["records",u,"salary_paid",t,"ledgers",x.e.length,"workers",0,"schemes",0,"settings",0,"advances",0],y.N,y.S),r=new B.aKk(x).$0(),q=x.gaRk(),p=A.b([],y.s)
 if(w!==D.jp)p.push("ledgers")
@@ -1527,9 +1527,9 @@ p.push("schemes")
 p.push("settings")
 p.push("advances")
 return new B.Lt(w,x.b,x.x,x.y,new A.aN(v,0,!1),u,t,s,r,q,p)},
-gaRk(){switch(this.a.a){case 1:var x=D.Qk
+gaRk(){switch(this.a.a){case 1:var x=D.Ql
 break
-case 3:x=D.Qk
+case 3:x=D.Ql
 break
 case 2:x=D.bjA
 break
@@ -1553,7 +1553,7 @@ for(a6=J.aF(r);a6.q();){p=a6.gL()
 J.aY(q,p.a,p)}o=q
 s.ZP(o,"records",D.n_.gp(D.n_))
 s.ZP(o,"salary_paid",D.kN.gp(D.kN))
-s.ZP(o,"ledgers",D.zp.gp(D.zp))
+s.ZP(o,"ledgers",D.zq.gp(D.zq))
 q=J.A(o,"records").gQq()
 a7=A.jJ(q,A.a2(q).c)
 a8=D.n_.hw(a7)
@@ -1561,10 +1561,10 @@ a9=a7.hw(D.n_)
 if(a8.gd3(a8)||a9.gd3(a9))A.W(B.dm("schema_mismatch","records \u8868\u7ed3\u6784\u4e0d\u5339\u914d\uff1b\u7f3a\u5c11 "+a8.cg(0,",")+"\uff0c\u591a\u51fa "+a9.cg(0,","),null,null,"records"))
 q=J.A(o,"salary_paid").gQq()
 a7=A.jJ(q,A.a2(q).c)
-if(a7.a!==D.kN.gp(D.kN)||!a7.a1f(D.kN))A.W(D.a4o)
+if(a7.a!==D.kN.gp(D.kN)||!a7.a1f(D.kN))A.W(D.a4p)
 q=J.A(o,"ledgers").gQq()
 a7=A.jJ(q,A.a2(q).c)
-if(a7.a!==3||!a7.a1f(A.d5(["id","name","created_at"],a5)))A.W(D.a4t)
+if(a7.a!==3||!a7.a1f(A.d5(["id","name","created_at"],a5)))A.W(D.a4u)
 x=8
 return A.c(a4.pi(r),$async$xm)
 case 8:n=b8
@@ -1584,10 +1584,10 @@ s.VR("salary_paid",q,J.A(n,"salary_paid"))
 q=J.A(o,"ledgers")
 q.toString
 s.VR("ledgers",q,J.A(n,"ledgers"))
-if(b4===D.nH&&s.aR4(n))throw A.e(D.a4u)
+if(b4===D.nH&&s.aR4(n))throw A.e(D.a4v)
 x=b4===D.nI?9:10
 break
-case 9:if(b5==null)throw A.e(D.a4m)
+case 9:if(b5==null)throw A.e(D.a4n)
 x=11
 return A.c(b5.lH(!0),$async$xm)
 case 11:case 10:q=A.N(b3.w,y.q)
@@ -1713,9 +1713,9 @@ n.k(0,a8,0)}if(n.h(0,a3)!=null)b8.push(new B.fG("soft_deleted_row_preserved",a5,
 b0.k(0,q,n)}for(a9=new A.dv(u,u.$ti.i("dv<1,2>")).ga_(0);a9.q();){a0=a9.d
 b2=a0.a
 b8.push(new B.fG("legacy_default_applied",a5,b2,t.h(0,b2),"records \u7f3a\u5c11 "+b2+"\uff0c\u6309\u65e7\u7248 WorkRecord.fromMap \u517c\u5bb9\u89c4\u5219\u4f7f\u7528\u9ed8\u8ba4\u503c",A.O(["affectedRows",a0.b,"default",a1.agd(b2,r)],b1,w)))}return new B.bkM(b0)},
-agd(d,e){if(D.Wa.W(d))return D.Wa.h(0,d)
-if(D.W8.W(d))return D.W8.h(0,d)
-if(D.Wo.W(d))return D.Wo.h(0,d)
+agd(d,e){if(D.Wb.W(d))return D.Wb.h(0,d)
+if(D.W9.W(d))return D.W9.h(0,d)
+if(D.Wp.W(d))return D.Wp.h(0,d)
 switch(d){case"updated_at":case"created_at":return e
 default:return null}},
 aX7(a9,b0,b1,b2,b3){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d="ledger_id",a0="salary_paid",a1="period_label",a2="paid_date",a3="created_at",a4="updated_at",a5=y.S,a6=A.v(a5,y.f),a7=y.N,a8=A.v(a7,a5)
@@ -1909,7 +1909,7 @@ return u},
 gzV(){var x,w,v,u,t=this,s=t.b,r=A.a2(s).i("b9<1>"),q=A.N(new A.b9(s,new B.axK(),r),r.i("y.E"))
 C.n.fu(q,new B.axL())
 if(q.length!==0)return q
-x=D.W5.h(0,t.a)
+x=D.W6.h(0,t.a)
 if(x==null||x.length===0)return q
 s=A.b([],y.T)
 for(r=x.length,w=0;w<r;++w){v=x[w]
@@ -2052,7 +2052,7 @@ for(;;)switch(x){case 0:g=u.a
 x=3
 return A.c(g.xh(),$async$Ib)
 case 3:f=a1
-if(J.ec(f))throw A.e(D.a4I)
+if(J.ec(f))throw A.e(D.a4J)
 x=4
 return A.c(g.pi(f),$async$Ib)
 case 4:t=a1
@@ -2153,18 +2153,18 @@ m=u.a
 x=3
 return A.c(m.xh(),$async$yn)
 case 3:t=j
-if(B.bzD(t)!==d.e)throw A.e(D.a4M)
+if(B.bzD(t)!==d.e)throw A.e(D.a4N)
 s=A.v(y.N,y.O)
 for(r=J.aF(t);r.q();){q=r.gL()
 s.k(0,q.a,q)}for(r=d.f,q=r.length,p=0;p<q;++p){o=r[p].a.a
-if(!s.W(o))throw A.e(B.d_("schema_mismatch","\u5f53\u524d\u6570\u636e\u5e93\u7f3a\u5c11\u8868\uff1a"+o,null,o))}if(s.a!==q)throw A.e(D.a4B)
+if(!s.W(o))throw A.e(B.d_("schema_mismatch","\u5f53\u524d\u6570\u636e\u5e93\u7f3a\u5c11\u8868\uff1a"+o,null,o))}if(s.a!==q)throw A.e(D.a4C)
 x=4
 return A.c(m.pi(t),$async$yn)
 case 4:n=j
-if(f===D.nH&&u.a92(n))throw A.e(D.Bd)
+if(f===D.nH&&u.a92(n))throw A.e(D.Be)
 x=f===D.nI?5:6
 break
-case 5:if(g==null)throw A.e(D.a4L)
+case 5:if(g==null)throw A.e(D.a4M)
 x=7
 return A.c(g.lH(!0),$async$yn)
 case 7:case 6:if(f===D.lh){v=u.M0(d,t,null)
@@ -2202,24 +2202,24 @@ var $async$GT=A.q(function(e,f){if(e===1)return A.m(f,w)
 for(;;)switch(x){case 0:v=A.hh(d)
 x=2
 return A.c(v.il(),$async$GT)
-case 2:if(!f)throw A.e(D.a4R)
+case 2:if(!f)throw A.e(D.a4S)
 x=3
 return A.c(v.mn(0),$async$GT)
 case 3:return A.n(null,w)}})
 return A.o($async$GT,w)},
 a92(d){var x,w
-for(x=0;x<4;++x){w=d.h(0,C.y8[x])
+for(x=0;x<4;++x){w=d.h(0,C.y9[x])
 w=w==null?null:J.fZ(w)
-if(w===!0)return!0}for(x=0;x<3;++x){w=d.h(0,D.PN[x])
+if(w===!0)return!0}for(x=0;x<3;++x){w=d.h(0,D.PO[x])
 w=w==null?null:J.a1(w)
 if((w==null?0:w)>1)return!0}return!1},
 aIM(d){var x,w,v,u,t,s,r,q=y.N,p=A.az(q)
 for(x=d.f,w=x.length,v=0;v<w;++v)p.D(0,x[v].a.a)
 u=A.b([],y.s)
 x=y.o
-t=A.N(new A.cX(D.yd,x),x.i("ao.E"))
+t=A.N(new A.cX(D.ye,x),x.i("ao.E"))
 for(x=t.length,v=0;v<t.length;t.length===x||(0,A.x)(t),++v){s=t[v]
-if(p.n(0,s))u.push(s)}q=p.hw(A.jJ(D.yd,q))
+if(p.n(0,s))u.push(s)}q=p.hw(A.jJ(D.ye,q))
 r=A.N(q,A.u(q).c)
 C.n.fu(r,new B.axB())
 C.n.wY(u,0,r)
@@ -2379,7 +2379,7 @@ w.dy=x.b
 w.ax=w.at=x.c.b
 w.as=x.d
 w.ay=x.e
-w.ch=w.gWN()?D.u4:D.AT},
+w.ch=w.gWN()?D.u4:D.AU},
 $S:0}
 B.b2n.prototype={
 $0(){var x=this.a
@@ -2389,7 +2389,7 @@ $S:0}
 B.b2s.prototype={
 $0(){var x=this.a
 x.r=!0
-x.w=this.b===D.AU?"\u6b63\u5728\u521b\u5efa\u5feb\u7167\u5e76\u8986\u76d6\u6062\u590d\u2026":"\u6b63\u5728\u6062\u590d\u5907\u4efd\u2026"
+x.w=this.b===D.AV?"\u6b63\u5728\u521b\u5efa\u5feb\u7167\u5e76\u8986\u76d6\u6062\u590d\u2026":"\u6b63\u5728\u6062\u590d\u5907\u4efd\u2026"
 x.cx=null},
 $S:0}
 B.b2t.prototype={
@@ -2421,7 +2421,7 @@ B.b2r.prototype={
 $1(d){return d.a===this.a},
 $S:87}
 B.b2d.prototype={
-$1(d){var x=null,w=this.a,v=w.a,u=A.w(v===D.hk?"\u8986\u76d6\u6062\u590d\u4f1a\u5148\u6e05\u7a7a\u5f53\u524d 7 \u5f20\u4e1a\u52a1\u8868\uff0c\u518d\u7528\u5907\u4efd\u5185\u5bb9\u66ff\u6362\u3002\u7cfb\u7edf\u4f1a\u5148\u521b\u5efa\u6570\u636e\u5e93\u5feb\u7167\uff1b\u5feb\u7167\u521b\u5efa\u5931\u8d25\u65f6\u4e0d\u4f1a\u7ee7\u7eed\u8986\u76d6\u3002":"\u8986\u76d6\u6062\u590d\u53ea\u4f1a\u66ff\u6362\u672c\u6b21\u6620\u5c04\u8d26\u672c\u4e0b\u7684\u8bb0\u5de5\u8bb0\u5f55\u4e0e\u5de5\u8d44\uff1b\u5176\u4ed6\u8d26\u672c\u53ca\u5de5\u4eba\u3001\u5de5\u8d44\u65b9\u6848\u3001\u5e94\u7528\u5185\u8bbe\u7f6e\u3001\u9884\u652f\u4fdd\u6301\u4e0d\u52a8\u3002\u7cfb\u7edf\u4f1a\u5148\u521b\u5efa\u6570\u636e\u5e93\u5feb\u7167\uff1b\u5feb\u7167\u521b\u5efa\u5931\u8d25\u65f6\u4e0d\u4f1a\u7ee7\u7eed\u8986\u76d6\u3002\u82e5\u540c\u4e00\u8bb0\u5f55 id \u8fd8\u5b58\u5728\u4e8e\u5176\u4ed6\u8d26\u672c\uff0c\u6062\u590d\u4f1a\u88ab\u62d2\u7edd\u5e76\u56de\u6eda\u3002",x,x,x,x,x,x,x,x,x),t=D.yt.h(0,v)
+$1(d){var x=null,w=this.a,v=w.a,u=A.w(v===D.hk?"\u8986\u76d6\u6062\u590d\u4f1a\u5148\u6e05\u7a7a\u5f53\u524d 7 \u5f20\u4e1a\u52a1\u8868\uff0c\u518d\u7528\u5907\u4efd\u5185\u5bb9\u66ff\u6362\u3002\u7cfb\u7edf\u4f1a\u5148\u521b\u5efa\u6570\u636e\u5e93\u5feb\u7167\uff1b\u5feb\u7167\u521b\u5efa\u5931\u8d25\u65f6\u4e0d\u4f1a\u7ee7\u7eed\u8986\u76d6\u3002":"\u8986\u76d6\u6062\u590d\u53ea\u4f1a\u66ff\u6362\u672c\u6b21\u6620\u5c04\u8d26\u672c\u4e0b\u7684\u8bb0\u5de5\u8bb0\u5f55\u4e0e\u5de5\u8d44\uff1b\u5176\u4ed6\u8d26\u672c\u53ca\u5de5\u4eba\u3001\u5de5\u8d44\u65b9\u6848\u3001\u5e94\u7528\u5185\u8bbe\u7f6e\u3001\u9884\u652f\u4fdd\u6301\u4e0d\u52a8\u3002\u7cfb\u7edf\u4f1a\u5148\u521b\u5efa\u6570\u636e\u5e93\u5feb\u7167\uff1b\u5feb\u7167\u521b\u5efa\u5931\u8d25\u65f6\u4e0d\u4f1a\u7ee7\u7eed\u8986\u76d6\u3002\u82e5\u540c\u4e00\u8bb0\u5f55 id \u8fd8\u5b58\u5728\u4e8e\u5176\u4ed6\u8d26\u672c\uff0c\u6062\u590d\u4f1a\u88ab\u62d2\u7edd\u5e76\u56de\u6eda\u3002",x,x,x,x,x,x,x,x,x),t=D.yu.h(0,v)
 v=t==null?v.b:t
 t=y.p
 w=A.ag(A.b([u,C.b_,A.w("\u672c\u6b21\u6587\u4ef6\uff1a"+v+"\n\u8bb0\u5de5\u8bb0\u5f55 "+w.r+" \u6761\uff0c\u5de5\u8d44\u5df2\u9886 "+w.x+" \u6761\u3002",x,x,x,x,x,A.F(x,x,A.l(d).ax.fy,x,x,x,x,x,x,x,x,x,x,x,x,x,x,!0,x,x,x,x,x,x,x,x),x,x,x)],t),C.a7,x,C.v,C.af)
@@ -2453,7 +2453,7 @@ $0(){var x=this.a
 return x.G(new B.b25(x))},
 $S:0}
 B.b25.prototype={
-$0(){return this.a.ch=D.AT},
+$0(){return this.a.ch=D.AU},
 $S:0}
 B.b2a.prototype={
 $1(d){var x=this.a
@@ -2618,7 +2618,7 @@ case 2:u=v.a
 h=u
 x=4
 return A.c(u.a.pi(v.c),$async$$0)
-case 4:if(h.a92(e))throw A.e(D.Bd)
+case 4:if(h.a92(e))throw A.e(D.Be)
 case 3:u=v.a,t=v.d,s=u.aIM(t),r=s.length,q=u.a,p=0
 case 5:if(!(p<s.length)){x=7
 break}x=8
@@ -2765,63 +2765,63 @@ A.ps(b.typeUniverse,JSON.parse('{"EX":{"bN":[],"bz":[],"f":[]},"vs":{"X":[],"f":
 var y=(function rtii(){var x=A.a9
 return{n:x("yB"),q:x("fG"),a:x("vq"),Q:x("Lt"),b:x("vr"),g:x("Lu"),z:x("kC"),y:x("vt"),e:x("vu"),l:x("rE"),O:x("oa"),w:x("aj<r,r>"),M:x("f0<r>"),r:x("q4<r>"),F:x("B<fG>"),T:x("B<kC>"),Y:x("B<Lv>"),x:x("B<vu>"),k:x("B<oa>"),I:x("B<q4<r>>"),d:x("B<au<r,D?>>"),K:x("B<+key,table(au<r,D?>,r)>"),s:x("B<r>"),h:x("B<ap<D>>"),p:x("B<f>"),A:x("K<oa>"),J:x("K<au<r,D?>>"),E:x("K<jb>"),j:x("K<@>"),L:x("K<k>"),i:x("au<r,k>"),G:x("au<@,@>"),U:x("au<r,K<au<r,D?>>>"),f:x("au<r,D?>"),P:x("bJ"),c:x("jO"),o:x("cX<r>"),C:x("hW"),N:x("r"),D:x("da"),_:x("ap<D>"),R:x("b9<kC>"),V:x("uW"),v:x("G"),S:x("k"),X:x("D?"),H:x("~")}})();(function constants(){var x=a.makeConstList
 D.hQ=new A.aj(C.cZ,[],A.a9("aj<r,D?>"))
-D.a4f=new B.fG("empty_records","records","records",null,"backup-1 \u7684 records \u4e3a\u7a7a\uff1b\u65e7\u7248\u5bfc\u51fa\u5bf9\u7a7a\u8d26\u672c\u4f1a\u8fd4\u56de null\uff0c\u4e0d\u751f\u6210\u6587\u4ef6",D.hQ)
-D.a4g=new B.fG("field_absent","backup","appVersion",null,"upgrade-backup \u7f3a\u5c11 appVersion\uff1b\u8bb0\u5f55\u6570\u636e\u4ecd\u6309\u683c\u5f0f\u89c4\u5219\u6062\u590d",D.hQ)
-D.a4h=new B.fG("field_absent","salary_paid","salaryPaid",null,"\u65e7\u5907\u4efd\u7f3a\u5c11 salaryPaid\uff08v652 \u524d\u7ed3\u6784\uff09\uff1b\u6309\u7a7a\u5de5\u8d44\u5df2\u9886\u96c6\u5408\u6062\u590d",D.hQ)
-D.a4i=new B.fG("format_limitation","records","deleted_at",null,"\u65e7\u7248\u5bfc\u51fa\u53ea\u5305\u542b deleted_at IS NULL \u7684\u6d3b\u8dc3\u8bb0\u5f55\uff1b\u56de\u6536\u7ad9\u8f6f\u5220\u9664\u884c\u4e0d\u5728\u6587\u4ef6\u5185",D.hQ)
+D.a4g=new B.fG("empty_records","records","records",null,"backup-1 \u7684 records \u4e3a\u7a7a\uff1b\u65e7\u7248\u5bfc\u51fa\u5bf9\u7a7a\u8d26\u672c\u4f1a\u8fd4\u56de null\uff0c\u4e0d\u751f\u6210\u6587\u4ef6",D.hQ)
+D.a4h=new B.fG("field_absent","backup","appVersion",null,"upgrade-backup \u7f3a\u5c11 appVersion\uff1b\u8bb0\u5f55\u6570\u636e\u4ecd\u6309\u683c\u5f0f\u89c4\u5219\u6062\u590d",D.hQ)
+D.a4i=new B.fG("field_absent","salary_paid","salaryPaid",null,"\u65e7\u5907\u4efd\u7f3a\u5c11 salaryPaid\uff08v652 \u524d\u7ed3\u6784\uff09\uff1b\u6309\u7a7a\u5de5\u8d44\u5df2\u9886\u96c6\u5408\u6062\u590d",D.hQ)
+D.a4j=new B.fG("format_limitation","records","deleted_at",null,"\u65e7\u7248\u5bfc\u51fa\u53ea\u5305\u542b deleted_at IS NULL \u7684\u6d3b\u8dc3\u8bb0\u5f55\uff1b\u56de\u6536\u7ad9\u8f6f\u5220\u9664\u884c\u4e0d\u5728\u6587\u4ef6\u5185",D.hQ)
 D.hk=new B.vq(0,"backup2")
 D.uu=new B.vq(1,"backup1")
 D.jp=new B.vq(2,"autoBackup1")
 D.uv=new B.vq(3,"upgradeBackup")
-D.a4j=new B.ht("unknown_format","\u68c0\u6d4b\u5230\u66f4\u8001\u7684 backupVersion \u7ed3\u6784\uff0c\u4f46\u4e0d\u5728\u672c\u8f6e\u4e09\u79cd\u65e7\u683c\u5f0f\u8303\u56f4\u5185\uff0c\u62d2\u7edd\u81ea\u52a8\u731c\u6d4b",null,null,null)
-D.a4k=new B.ht("invalid_format","\u5907\u4efd\u6839\u8282\u70b9\u4e0d\u662f JSON \u5bf9\u8c61",null,null,null)
-D.a4l=new B.ht("unknown_format","\u65e0\u6cd5\u8bc6\u522b\u5907\u4efd\u683c\u5f0f\uff1a\u65e2\u65e0 format \u4e5f\u65e0\u6709\u6548 version \u5b57\u6bb5",null,null,null)
-D.a4m=new B.ht("snapshot_unavailable","\u5f53\u524d\u73af\u5883\uff08\u6d4f\u89c8\u5668\uff09\u4e0d\u652f\u6301\u6062\u590d\u524d\u6570\u636e\u5e93\u5feb\u7167\uff0c\u8bf7\u6539\u7528\u5408\u5e76\u6062\u590d\uff0c\u6216\u5148\u5bfc\u51fa\u5907\u4efd",null,null,null)
-D.a4n=new B.ht("missing_field","\u65e7\u5907\u4efd\u7f3a\u5c11\u6709\u6548 backupTime",null,"backupTime",null)
-D.a4o=new B.ht("schema_mismatch","salary_paid \u8868\u7ed3\u6784\u4e0d\u5339\u914d","salary_paid",null,null)
-D.a4p=new B.ht("format_conflict","\u6587\u4ef6\u540c\u65f6\u58f0\u660e\u4e86 backup-2 format \u4e0e\u65e7\u7248 version\uff0c\u62d2\u7edd\u6309\u4efb\u4e00\u683c\u5f0f\u731c\u6d4b\u6062\u590d",null,null,null)
-D.a4q=new B.ht("missing_field","\u65e7\u5907\u4efd\u7f3a\u5c11 records","records","records",null)
-D.a4r=new B.ht("invalid_format","format \u5b57\u6bb5\u4e0d\u662f\u6709\u6548\u5b57\u7b26\u4e32",null,null,null)
-D.a4s=new B.ht("file_not_found","\u5907\u4efd\u6587\u4ef6\u4e0d\u5b58\u5728",null,null,null)
-D.a4t=new B.ht("schema_mismatch","ledgers \u8868\u7ed3\u6784\u4e0d\u5339\u914d","ledgers",null,null)
-D.a4u=new B.ht("target_not_empty","\u76ee\u6807\u5e93\u5df2\u6709\u4e1a\u52a1\u6570\u636e\uff0c\u4e0d\u80fd\u6309\u7a7a\u5e93\u6062\u590d\uff1b\u8bf7\u6539\u7528\u5408\u5e76\u6216\u8986\u76d6\u6062\u590d",null,null,null)
-D.a4v=new B.ht("missing_field","auto-backup-1 \u7f3a\u5c11 ledgers","ledgers","ledgers",null)
-D.a4w=new B.dS("checksum_mismatch","\u5907\u4efd\u5b8c\u6574\u6027\u6821\u9a8c\u5931\u8d25\uff1a\u6587\u4ef6\u53ef\u80fd\u635f\u574f\u6216\u88ab\u4fee\u6539",null,null)
-D.a4x=new B.dS("schema_mismatch","schemaFingerprint \u4e0e\u8868\u7ed3\u6784\u4e0d\u4e00\u81f4",null,null)
-D.a4y=new B.dS("invalid_format","\u7f3a\u5c11 format \u5b57\u6bb5",null,null)
-D.a4z=new B.dS("missing_field","\u6570\u636e\u6e05\u5355\u7f3a\u5c11 tables",null,null)
-D.a4A=new B.dS("missing_field","\u8868\u5b9a\u4e49\u4e0d\u662f\u5bf9\u8c61",null,null)
-D.a4B=new B.dS("schema_mismatch","\u5f53\u524d\u6570\u636e\u5e93\u8868\u6570\u91cf\u4e0e\u5907\u4efd\u4e0d\u4e00\u81f4",null,null)
-D.a4C=new B.dS("missing_field","\u6570\u636e\u6e05\u5355\u7f3a\u5c11\u8868\u540d",null,null)
-D.a4D=new B.dS("missing_integrity","\u5b8c\u6574\u6027\u5b57\u6bb5\u4e0d\u5b8c\u6574",null,null)
-D.a4E=new B.dS("missing_field","\u8868\u5b57\u6bb5\u540d\u4e3a\u7a7a",null,null)
-D.a4F=new B.dS("missing_field","\u7f3a\u5c11 backupId",null,null)
-D.a4G=new B.dS("inventory_mismatch","\u6570\u636e\u6e05\u5355\u8868\u9879\u4e0d\u662f\u5bf9\u8c61",null,null)
-D.a4H=new B.dS("missing_field","\u7f3a\u5c11 schema \u6216 tables",null,null)
-D.a4I=new B.dS("schema_missing","\u6570\u636e\u5e93\u6ca1\u6709\u4efb\u4f55\u4e1a\u52a1\u8868",null,null)
-D.a4J=new B.dS("missing_field","\u7f3a\u5c11\u6570\u636e\u6e05\u5355 inventory",null,null)
-D.a4K=new B.dS("missing_field","\u8868\u5b57\u6bb5\u5b9a\u4e49\u4e0d\u662f\u5bf9\u8c61",null,null)
-D.a4L=new B.dS("snapshot_unavailable","\u5f53\u524d\u73af\u5883\uff08\u6d4f\u89c8\u5668\uff09\u4e0d\u652f\u6301\u6062\u590d\u524d\u6570\u636e\u5e93\u5feb\u7167\uff0c\u8bf7\u6539\u7528\u5408\u5e76\u6062\u590d\uff0c\u6216\u5148\u5bfc\u51fa\u5907\u4efd",null,null)
-D.Bd=new B.dS("target_not_empty","\u5f53\u524d\u5e93\u5df2\u6709\u4e1a\u52a1\u6570\u636e\uff0c\u4e0d\u80fd\u6309\u7a7a\u5e93\u6062\u590d\uff1b\u8bf7\u6539\u7528\u5408\u5e76\u6216\u8986\u76d6\u6062\u590d",null,null)
-D.a4M=new B.dS("schema_mismatch","\u5907\u4efd\u8868\u7ed3\u6784\u4e0e\u5f53\u524d\u6570\u636e\u5e93\u4e0d\u4e00\u81f4\uff0c\u5df2\u62d2\u7edd\u6062\u590d",null,null)
-D.a4N=new B.dS("missing_field","createdAt \u4e0d\u662f\u5408\u6cd5\u65f6\u95f4",null,null)
-D.a4O=new B.dS("missing_field","\u7f3a\u5c11 schemaVersion",null,null)
-D.a4P=new B.dS("empty_input","\u5907\u4efd\u6587\u4ef6\u4e3a\u7a7a",null,null)
-D.a4Q=new B.dS("missing_integrity","\u7f3a\u5c11\u5b8c\u6574\u6027\u6821\u9a8c",null,null)
-D.a4R=new B.dS("file_not_found","\u5907\u4efd\u6587\u4ef6\u4e0d\u5b58\u5728",null,null)
-D.a4S=new B.dS("inventory_mismatch","\u6570\u636e\u6e05\u5355\u4e0e\u5b9e\u9645\u8868\u6570\u91cf/\u884c\u6570\u4e0d\u4e00\u81f4",null,null)
-D.a4T=new B.dS("unsupported_integrity","\u5b8c\u6574\u6027\u7b97\u6cd5\u4e0d\u662f sha256",null,null)
-D.a4U=new B.dS("missing_field","\u7f3a\u5c11 appVersion",null,null)
-D.a4V=new B.dS("missing_field","\u7f3a\u5c11 formatVersion",null,null)
-D.a4W=new B.dS("invalid_format","\u5907\u4efd\u6839\u8282\u70b9\u4e0d\u662f JSON \u5bf9\u8c61",null,null)
-D.a4X=new B.dS("missing_field","\u7f3a\u5c11 schemaFingerprint",null,null)
-D.a4Y=new B.dS("missing_field","\u8868\u540d\u4e3a\u7a7a",null,null)
-D.a4Z=new B.dS("missing_field","\u7f3a\u5c11 createdAt",null,null)
+D.a4k=new B.ht("unknown_format","\u68c0\u6d4b\u5230\u66f4\u8001\u7684 backupVersion \u7ed3\u6784\uff0c\u4f46\u4e0d\u5728\u672c\u8f6e\u4e09\u79cd\u65e7\u683c\u5f0f\u8303\u56f4\u5185\uff0c\u62d2\u7edd\u81ea\u52a8\u731c\u6d4b",null,null,null)
+D.a4l=new B.ht("invalid_format","\u5907\u4efd\u6839\u8282\u70b9\u4e0d\u662f JSON \u5bf9\u8c61",null,null,null)
+D.a4m=new B.ht("unknown_format","\u65e0\u6cd5\u8bc6\u522b\u5907\u4efd\u683c\u5f0f\uff1a\u65e2\u65e0 format \u4e5f\u65e0\u6709\u6548 version \u5b57\u6bb5",null,null,null)
+D.a4n=new B.ht("snapshot_unavailable","\u5f53\u524d\u73af\u5883\uff08\u6d4f\u89c8\u5668\uff09\u4e0d\u652f\u6301\u6062\u590d\u524d\u6570\u636e\u5e93\u5feb\u7167\uff0c\u8bf7\u6539\u7528\u5408\u5e76\u6062\u590d\uff0c\u6216\u5148\u5bfc\u51fa\u5907\u4efd",null,null,null)
+D.a4o=new B.ht("missing_field","\u65e7\u5907\u4efd\u7f3a\u5c11\u6709\u6548 backupTime",null,"backupTime",null)
+D.a4p=new B.ht("schema_mismatch","salary_paid \u8868\u7ed3\u6784\u4e0d\u5339\u914d","salary_paid",null,null)
+D.a4q=new B.ht("format_conflict","\u6587\u4ef6\u540c\u65f6\u58f0\u660e\u4e86 backup-2 format \u4e0e\u65e7\u7248 version\uff0c\u62d2\u7edd\u6309\u4efb\u4e00\u683c\u5f0f\u731c\u6d4b\u6062\u590d",null,null,null)
+D.a4r=new B.ht("missing_field","\u65e7\u5907\u4efd\u7f3a\u5c11 records","records","records",null)
+D.a4s=new B.ht("invalid_format","format \u5b57\u6bb5\u4e0d\u662f\u6709\u6548\u5b57\u7b26\u4e32",null,null,null)
+D.a4t=new B.ht("file_not_found","\u5907\u4efd\u6587\u4ef6\u4e0d\u5b58\u5728",null,null,null)
+D.a4u=new B.ht("schema_mismatch","ledgers \u8868\u7ed3\u6784\u4e0d\u5339\u914d","ledgers",null,null)
+D.a4v=new B.ht("target_not_empty","\u76ee\u6807\u5e93\u5df2\u6709\u4e1a\u52a1\u6570\u636e\uff0c\u4e0d\u80fd\u6309\u7a7a\u5e93\u6062\u590d\uff1b\u8bf7\u6539\u7528\u5408\u5e76\u6216\u8986\u76d6\u6062\u590d",null,null,null)
+D.a4w=new B.ht("missing_field","auto-backup-1 \u7f3a\u5c11 ledgers","ledgers","ledgers",null)
+D.a4x=new B.dS("checksum_mismatch","\u5907\u4efd\u5b8c\u6574\u6027\u6821\u9a8c\u5931\u8d25\uff1a\u6587\u4ef6\u53ef\u80fd\u635f\u574f\u6216\u88ab\u4fee\u6539",null,null)
+D.a4y=new B.dS("schema_mismatch","schemaFingerprint \u4e0e\u8868\u7ed3\u6784\u4e0d\u4e00\u81f4",null,null)
+D.a4z=new B.dS("invalid_format","\u7f3a\u5c11 format \u5b57\u6bb5",null,null)
+D.a4A=new B.dS("missing_field","\u6570\u636e\u6e05\u5355\u7f3a\u5c11 tables",null,null)
+D.a4B=new B.dS("missing_field","\u8868\u5b9a\u4e49\u4e0d\u662f\u5bf9\u8c61",null,null)
+D.a4C=new B.dS("schema_mismatch","\u5f53\u524d\u6570\u636e\u5e93\u8868\u6570\u91cf\u4e0e\u5907\u4efd\u4e0d\u4e00\u81f4",null,null)
+D.a4D=new B.dS("missing_field","\u6570\u636e\u6e05\u5355\u7f3a\u5c11\u8868\u540d",null,null)
+D.a4E=new B.dS("missing_integrity","\u5b8c\u6574\u6027\u5b57\u6bb5\u4e0d\u5b8c\u6574",null,null)
+D.a4F=new B.dS("missing_field","\u8868\u5b57\u6bb5\u540d\u4e3a\u7a7a",null,null)
+D.a4G=new B.dS("missing_field","\u7f3a\u5c11 backupId",null,null)
+D.a4H=new B.dS("inventory_mismatch","\u6570\u636e\u6e05\u5355\u8868\u9879\u4e0d\u662f\u5bf9\u8c61",null,null)
+D.a4I=new B.dS("missing_field","\u7f3a\u5c11 schema \u6216 tables",null,null)
+D.a4J=new B.dS("schema_missing","\u6570\u636e\u5e93\u6ca1\u6709\u4efb\u4f55\u4e1a\u52a1\u8868",null,null)
+D.a4K=new B.dS("missing_field","\u7f3a\u5c11\u6570\u636e\u6e05\u5355 inventory",null,null)
+D.a4L=new B.dS("missing_field","\u8868\u5b57\u6bb5\u5b9a\u4e49\u4e0d\u662f\u5bf9\u8c61",null,null)
+D.a4M=new B.dS("snapshot_unavailable","\u5f53\u524d\u73af\u5883\uff08\u6d4f\u89c8\u5668\uff09\u4e0d\u652f\u6301\u6062\u590d\u524d\u6570\u636e\u5e93\u5feb\u7167\uff0c\u8bf7\u6539\u7528\u5408\u5e76\u6062\u590d\uff0c\u6216\u5148\u5bfc\u51fa\u5907\u4efd",null,null)
+D.Be=new B.dS("target_not_empty","\u5f53\u524d\u5e93\u5df2\u6709\u4e1a\u52a1\u6570\u636e\uff0c\u4e0d\u80fd\u6309\u7a7a\u5e93\u6062\u590d\uff1b\u8bf7\u6539\u7528\u5408\u5e76\u6216\u8986\u76d6\u6062\u590d",null,null)
+D.a4N=new B.dS("schema_mismatch","\u5907\u4efd\u8868\u7ed3\u6784\u4e0e\u5f53\u524d\u6570\u636e\u5e93\u4e0d\u4e00\u81f4\uff0c\u5df2\u62d2\u7edd\u6062\u590d",null,null)
+D.a4O=new B.dS("missing_field","createdAt \u4e0d\u662f\u5408\u6cd5\u65f6\u95f4",null,null)
+D.a4P=new B.dS("missing_field","\u7f3a\u5c11 schemaVersion",null,null)
+D.a4Q=new B.dS("empty_input","\u5907\u4efd\u6587\u4ef6\u4e3a\u7a7a",null,null)
+D.a4R=new B.dS("missing_integrity","\u7f3a\u5c11\u5b8c\u6574\u6027\u6821\u9a8c",null,null)
+D.a4S=new B.dS("file_not_found","\u5907\u4efd\u6587\u4ef6\u4e0d\u5b58\u5728",null,null)
+D.a4T=new B.dS("inventory_mismatch","\u6570\u636e\u6e05\u5355\u4e0e\u5b9e\u9645\u8868\u6570\u91cf/\u884c\u6570\u4e0d\u4e00\u81f4",null,null)
+D.a4U=new B.dS("unsupported_integrity","\u5b8c\u6574\u6027\u7b97\u6cd5\u4e0d\u662f sha256",null,null)
+D.a4V=new B.dS("missing_field","\u7f3a\u5c11 appVersion",null,null)
+D.a4W=new B.dS("missing_field","\u7f3a\u5c11 formatVersion",null,null)
+D.a4X=new B.dS("invalid_format","\u5907\u4efd\u6839\u8282\u70b9\u4e0d\u662f JSON \u5bf9\u8c61",null,null)
+D.a4Y=new B.dS("missing_field","\u7f3a\u5c11 schemaFingerprint",null,null)
+D.a4Z=new B.dS("missing_field","\u8868\u540d\u4e3a\u7a7a",null,null)
+D.a5_=new B.dS("missing_field","\u7f3a\u5c11 createdAt",null,null)
 D.nH=new B.Lw(0,"empty")
 D.lh=new B.Lw(1,"merge")
 D.nI=new B.Lw(2,"overwrite")
 D.acS=new A.Y(0,0,0,4)
-D.Dw=new A.Y(0,0,0,6)
+D.Dx=new A.Y(0,0,0,6)
 D.add=new A.Y(0,8,0,0)
 D.adS=new A.Y(16,8,16,200)
 D.aex=new A.Y(9,5,9,5)
@@ -2839,22 +2839,22 @@ D.agJ=new A.aW(983256,"MaterialIcons",null,!1)
 D.aiO=new L.FW(3,null,null,null,null,null,null,null)
 D.r3=x([],y.Y)
 D.bjA=x(["ledgers","records","salary_paid"],y.s)
-D.PN=x(["ledgers","schemes","settings"],y.s)
-D.Qk=x(["records","salary_paid"],y.s)
-D.yd=x(["ledgers","schemes","settings","workers","records","salary_paid","advances"],y.s)
+D.PO=x(["ledgers","schemes","settings"],y.s)
+D.Ql=x(["records","salary_paid"],y.s)
+D.ye=x(["ledgers","schemes","settings","workers","records","salary_paid","advances"],y.s)
 D.bAd={records:0,settings:1,ledgers:2,schemes:3,workers:4,salary_paid:5,advances:6}
 D.mp=x(["id"],y.s)
 D.biZ=x(["key"],y.s)
 D.bjz=x(["ledger_id","period_key"],y.s)
-D.W5=new A.aj(D.bAd,[D.mp,D.biZ,D.mp,D.mp,D.mp,D.bjz,D.mp],A.a9("aj<r,K<r>>"))
-D.yt=new A.c8([D.hk,"backup-2 \u5168\u91cf\u5907\u4efd",D.uu,"backup-1 \u65e7\u7248\u5907\u4efd",D.jp,"auto-backup-1 \u65e7\u7248\u81ea\u52a8\u5907\u4efd",D.uv,"upgrade-backup \u5347\u7ea7\u5907\u4efd"],A.a9("c8<vq,r>"))
-D.WB={hours:0,hourly_rate:1,amount:2,overtime_hours:3,overtime_multiplier:4,leave_hours:5,quantity:6,unit_price:7}
-D.W8=new A.aj(D.WB,[0,0,0,0,1,0,0,0],A.a9("aj<r,P>"))
-D.WD={break_minutes:0,is_holiday_double:1,scheme_id:2}
-D.Wa=new A.aj(D.WD,[0,0,0],A.a9("aj<r,k>"))
+D.W6=new A.aj(D.bAd,[D.mp,D.biZ,D.mp,D.mp,D.mp,D.bjz,D.mp],A.a9("aj<r,K<r>>"))
+D.yu=new A.c8([D.hk,"backup-2 \u5168\u91cf\u5907\u4efd",D.uu,"backup-1 \u65e7\u7248\u5907\u4efd",D.jp,"auto-backup-1 \u65e7\u7248\u81ea\u52a8\u5907\u4efd",D.uv,"upgrade-backup \u5347\u7ea7\u5907\u4efd"],A.a9("c8<vq,r>"))
+D.WC={hours:0,hourly_rate:1,amount:2,overtime_hours:3,overtime_multiplier:4,leave_hours:5,quantity:6,unit_price:7}
+D.W9=new A.aj(D.WC,[0,0,0,0,1,0,0,0],A.a9("aj<r,P>"))
+D.WE={break_minutes:0,is_holiday_double:1,scheme_id:2}
+D.Wb=new A.aj(D.WE,[0,0,0],A.a9("aj<r,k>"))
 D.kr=new A.aj(C.cZ,[],A.a9("aj<r,rE>"))
 D.bzM={overtime_type:0,shift:1,worker_id:2,ledger_id:3,sync_status:4}
-D.Wo=new A.aj(D.bzM,["workday","\u767d\u73ed","","","pending"],y.w)
+D.Wp=new A.aj(D.bzM,["workday","\u767d\u73ed","","","pending"],y.w)
 D.bA2={records:0,ledgers:1,salary_paid:2,workers:3,schemes:4,settings:5,advances:6}
 D.rB=new A.aj(D.bA2,["\u8bb0\u5de5\u8bb0\u5f55","\u8d26\u672c","\u5de5\u8d44\u5df2\u9886","\u5de5\u4eba","\u5de5\u8d44\u65b9\u6848","\u5e94\u7528\u5185\u8bbe\u7f6e","\u9884\u652f"],y.w)
 D.ad5=new A.Y(0,4,0,0)
@@ -2866,27 +2866,27 @@ D.bA5={ledgers:0,schemes:1,workers:2}
 D.bGi=new A.f0(D.bA5,3,y.M)
 D.bA_={project:0,start_time:1,end_time:2,overtime_type:3,shift:4,note:5,leave_type:6,ledger_id:7,worker_id:8,sync_status:9}
 D.bGj=new A.f0(D.bA_,10,y.M)
-D.bGk=new A.f0(D.WB,8,y.M)
+D.bGk=new A.f0(D.WC,8,y.M)
 D.bzT={"backup-1":0,"auto-backup-1":1,"upgrade-backup":2,backupVersion:3}
 D.bGl=new A.f0(D.bzT,4,y.M)
 D.bzK={"backup-1":0,"auto-backup-1":1,"upgrade-backup":2}
-D.a0I=new A.f0(D.bzK,3,y.M)
+D.a0J=new A.f0(D.bzK,3,y.M)
 D.bzV={ledger_id:0,period_key:1,period_label:2,amount_snapshot:3,paid_date:4,created_at:5,updated_at:6}
 D.kN=new A.f0(D.bzV,7,y.M)
 D.bA9={id:0,date:1,type:2,project:3,start_time:4,end_time:5,break_minutes:6,hours:7,hourly_rate:8,amount:9,overtime_hours:10,overtime_multiplier:11,overtime_type:12,shift:13,is_holiday_double:14,note:15,leave_type:16,leave_hours:17,quantity:18,unit_price:19,ledger_id:20,worker_id:21,scheme_id:22,deleted_at:23,updated_at:24,sync_status:25,created_at:26}
 D.n_=new A.f0(D.bA9,27,y.M)
 D.bA6={id:0,name:1,createdAt:2}
-D.zp=new A.f0(D.bA6,3,y.M)
+D.zq=new A.f0(D.bA6,3,y.M)
 D.bzN={INTEGER:0,REAL:1,TEXT:2,BLOB:3,NUMERIC:4}
 D.bGq=new A.f0(D.bzN,5,y.M)
-D.bGv=new A.f0(D.WD,3,y.M)
+D.bGv=new A.f0(D.WE,3,y.M)
 D.bOK=new A.aB("\u786e\u8ba4\u8986\u76d6\u6062\u590d\uff1f",null,null,null,null,null,null,null,null,null,null)
 D.bOM=new A.aB("\u8bf7\u9009\u62e9\u76ee\u6807\u8d26\u672c",null,null,null,null,null,null,null,null,null,null)
 D.bOZ=new A.aB("\u5168\u91cf\u5907\u4efd\u4e0e\u6062\u590d",null,null,null,null,null,null,null,null,null,null)
-D.bPm=new A.aB("\u5404\u8868\u8bb0\u5f55\u6570",null,C.A4,null,null,null,null,null,null,null,null)
-D.bQg=new A.aB("\u9010\u8868\u7edf\u8ba1",null,C.A4,null,null,null,null,null,null,null,null)
+D.bPm=new A.aB("\u5404\u8868\u8bb0\u5f55\u6570",null,C.A5,null,null,null,null,null,null,null,null)
+D.bQg=new A.aB("\u9010\u8868\u7edf\u8ba1",null,C.A5,null,null,null,null,null,null,null,null)
 D.bQk=new A.aB("\u786e\u8ba4\u8986\u76d6",null,null,null,null,null,null,null,null,null,null)
 D.u4=new B.Y7(0,"empty")
-D.AT=new B.Y7(1,"merge")
-D.AU=new B.Y7(2,"overwrite")})()};
-(a=>{a["thQIZzpx64jN59130S6wry2vbZY="]=a.current})($__dart_deferred_initializers__);
+D.AU=new B.Y7(1,"merge")
+D.AV=new B.Y7(2,"overwrite")})()};
+(a=>{a["Yrk4F34/7MTMqBngoENlDiCfPXg="]=a.current})($__dart_deferred_initializers__);
