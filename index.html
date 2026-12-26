@@ -198,7 +198,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@39dd23406dcf72da5ab9a5478fba94ca5e8b7f56/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -637,6 +637,105 @@
         });
         if (msg === 'cache-pause') show('已暂停', 0, '继续');
       });
+    })();
+  </script>
+
+  <script>
+    // ===== iOS 数据保险 =====
+    // 背景：iOS 会把长期没打开的站点当作可回收，整站数据（含 IndexedDB）一起清掉，
+    // 网页版于是会出现「更新后记录全没了」。站外副本是唯一保险：导出的文件不在站点数据里。
+    // 本模块只做三件事：记录真实导出时间、判断是否已装到主屏、必要时提醒一次（可关、不骚扰）。
+    (function () {
+      var EXPORT_KEY = 'jgb_last_export_ts';
+      var TIP_KEY = 'jgb_ios_tip_ts';
+      var DAY = 86400000;
+      var QUIET_DAYS = 3;   // 两次提醒至少隔 3 天
+      var STALE_DAYS = 7;   // 超过 7 天没导出就算备份过期
+
+      function num(k) {
+        try {
+          var v = parseInt(localStorage.getItem(k) || '0', 10);
+          return isNaN(v) ? 0 : v;
+        } catch (e) { return 0; }
+      }
+      function setNum(k, v) {
+        try { localStorage.setItem(k, String(v)); } catch (e) {}
+      }
+
+      // 用户真的点了导出（a[download] 触发下载）时记一次真实时间戳，不猜、不预写。
+      document.addEventListener('click', function (e) {
+        var t = e.target;
+        var a = t && t.closest ? t.closest('a[download]') : null;
+        if (a) setNum(EXPORT_KEY, Date.now());
+      }, true);
+
+      var ua = navigator.userAgent || '';
+      var isIOS = /iPad|iPhone|iPod/.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!isIOS) return;
+
+      var installed = (navigator.standalone === true) ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+      var now = Date.now();
+      var lastExport = num(EXPORT_KEY);
+      var lastTip = num(TIP_KEY);
+      var stale = !lastExport || (now - lastExport > STALE_DAYS * DAY);
+      if (!stale) return;
+      if (lastTip && now - lastTip < QUIET_DAYS * DAY) return;
+
+      function show() {
+        if (document.getElementById('jgb_ios_tip')) return;
+        setNum(TIP_KEY, Date.now());
+
+        var wrap = document.createElement('div');
+        wrap.id = 'jgb_ios_tip';
+        wrap.style.cssText = [
+          'position:fixed', 'left:12px', 'right:12px',
+          'top:calc(env(safe-area-inset-top, 0px) + 10px)',
+          'z-index:2147483647', 'background:rgba(31,41,55,0.96)', 'color:#fff',
+          'font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',
+          'padding:12px 14px', 'border-radius:14px',
+          'box-shadow:0 6px 24px rgba(0,0,0,0.28)',
+          'display:flex', 'gap:10px', 'align-items:flex-start',
+          'opacity:0', 'transition:opacity .25s'
+        ].join(';');
+
+        var body = document.createElement('div');
+        body.style.cssText = 'flex:1;min-width:0';
+        body.innerHTML =
+          '<div style="font-weight:600;margin-bottom:4px">苹果会清理长期没打开的网页数据</div>' +
+          '<div style="opacity:.86">' +
+          (installed
+            ? '点「我的 → 备份/恢复 → 导出」，存到「文件」App，就不怕被清。'
+            : '两种都行：①「我的 → 备份/恢复 → 导出」存到「文件」App；② Safari 分享 → 添加到主屏幕。') +
+          '</div>';
+
+        var close = document.createElement('div');
+        close.textContent = '知道了';
+        close.style.cssText =
+          'flex:none;padding:6px 10px;border-radius:9px;' +
+          'background:rgba(255,255,255,.16);font-size:13px';
+
+        var timer = null;
+        function hide() {
+          if (timer) clearTimeout(timer);
+          wrap.style.opacity = '0';
+          setTimeout(function () {
+            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          }, 260);
+        }
+        close.onclick = hide;
+
+        wrap.appendChild(body);
+        wrap.appendChild(close);
+        document.body.appendChild(wrap);
+        requestAnimationFrame(function () { wrap.style.opacity = '1'; });
+        timer = setTimeout(hide, 12000);  // 12 秒自己收，不挡记工
+      }
+
+      // 等首帧画完再提示，不抢启动带宽
+      setTimeout(show, 6000);
     })();
   </script>
 </body>
