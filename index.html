@@ -198,7 +198,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@39dd23406dcf72da5ab9a5478fba94ca5e8b7f56/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -681,6 +681,8 @@
       var installed = (navigator.standalone === true) ||
         (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
+      var SAFE_KEY = 'jgb_ios_safe'; // 1 = 已确认主屏图标是独立 App，不需要搬家
+
       var STEPS = [
         {
           t: '第 1 步 · 先导出备份',
@@ -689,44 +691,80 @@
           next: '我已完成导出'
         },
         {
-          t: '第 2 步 · 删掉旧图标',
+          t: '第 2 步 · 先看图标安不安全',
+          d: '从桌面图标打开记工本，看屏幕顶部有没有 Safari 的地址栏：<br>' +
+             '<b>没有地址栏</b> = 已经是独立 App，数据不会因为长时间不用被清，<b>你现在这样就行，什么都不用改</b>。<br>' +
+             '<b>有地址栏</b> = 只是个书签，还在用 Safari 那份数据，需要继续往下修。',
+          next: '有地址栏，继续修',
+          alt: { label: '没有地址栏，不用改', act: 'safe' }
+        },
+        {
+          t: '第 3 步 · 删掉旧图标',
           d: '长按桌面上的「记工本」图标 → 删除。<br>' +
              '<b>删图标会连带删掉它里面的数据</b>，所以第 1 步没做完千万别删。',
           next: '我已完成'
         },
         {
-          t: '第 3 步 · 重新添加',
-          d: '用 Safari 打开记工本 → 底部「分享」→「添加到主屏幕」→<br>' +
-             '确认「<b>作为 Web 应用打开</b>」是<b>开</b>的 → 添加。',
+          t: '第 4 步 · 重新添加',
+          d: '还是这个网址，不用换：Safari 打开 → 底部「分享」→「添加到主屏幕」→ 添加。<br>' +
+             '（iOS 17 以后没有「作为 Web 应用打开」开关了，直接添加即可）<br>' +
+             '添加后用新图标打开，顶部<b>没有地址栏</b>就对了。',
           next: '我已完成'
         },
         {
-          t: '第 4 步 · 导入并核对',
+          t: '第 5 步 · 导入并核对',
           d: '从新图标打开 →「我的」→「备份/恢复」→「导入」→ 选刚才的文件，<br>' +
              '核对工时、金额、出勤天数跟原来一致。',
           next: '全部完成'
         }
       ];
 
+      // 已确认是独立 App 的人：不走搬家，只在备份过期时提醒导一次
+      var BACKUP_STEPS = [
+        {
+          t: '该导出一份备份了',
+          d: '你的图标是独立 App，数据不会被系统清掉。<br>' +
+             '为了防手滑、防换机，建议每 7 天点一次导出：<br>' +
+             '「我的」→「备份/恢复」→「导出」→ 存到「文件」App。',
+          next: '我已完成导出'
+        }
+      ];
+
       var mask = null;
+      var cur = STEPS;
 
       function closeGuide() {
         if (mask && mask.parentNode) mask.parentNode.removeChild(mask);
         mask = null;
       }
 
+      function toast(msg) {
+        try {
+          var d = document.createElement('div');
+          d.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);' +
+            'z-index:2147483647;background:rgba(20,28,42,.93);color:#fff;font:14px/1.6 ' +
+            '-apple-system,"PingFang SC",sans-serif;padding:14px 18px;border-radius:12px;' +
+            'max-width:78%;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.28)';
+          d.textContent = msg;
+          document.body.appendChild(d);
+          setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2800);
+        } catch (e) {}
+      }
+
       function render(idx) {
         if (idx < 0) idx = 0;
-        if (idx > STEPS.length - 1) idx = STEPS.length - 1;
+        if (idx > cur.length - 1) idx = cur.length - 1;
         setNum(STEP_KEY, idx + 1);
 
-        var step = STEPS[idx];
+        var step = cur[idx];
         var justExported = num(EXPORT_KEY) && Date.now() - num(EXPORT_KEY) < 30 * 60000;
 
         var dots = '';
-        for (var i = 0; i < STEPS.length; i++) {
-          dots += '<span style="width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;' +
-            'background:' + (i <= idx ? '#1F6BFF' : 'rgba(31,43,66,.18)') + '"></span>';
+        if (cur.length > 1) {
+          for (var i = 0; i < cur.length; i++) {
+            dots += '<span style="width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;' +
+              'background:' + (i <= idx ? '#1F6BFF' : 'rgba(31,43,66,.18)') + '"></span>';
+          }
         }
 
         var hint = '';
@@ -735,6 +773,11 @@
             ? '<div style="margin-top:10px;color:#0B8A4B;font-size:13px">✓ 已检测到刚才导出过，可以继续</div>'
             : '<div style="margin-top:10px;color:#8A94A6;font-size:12.5px">没检测到导出记录，导出后再点下一步更稳。</div>';
         }
+
+        var altBtn = step.alt
+          ? '<div id="g_alt" style="margin-top:10px;text-align:center;padding:12px;border-radius:11px;' +
+            'background:#EAF3EC;color:#0B8A4B;font-weight:600">' + step.alt.label + '</div>'
+          : '';
 
         mask.innerHTML =
           '<div style="position:fixed;inset:0;background:rgba(12,20,33,.42);z-index:2147483646;' +
@@ -758,15 +801,25 @@
               '<div id="g_next" style="flex:2;text-align:center;padding:12px;border-radius:11px;' +
                 'background:#1F6BFF;color:#fff;font-weight:600">' + step.next + '</div>' +
             '</div>' +
+            altBtn +
           '</div>';
 
         var bClose = mask.querySelector('#g_close');
         var bPrev = mask.querySelector('#g_prev');
         var bNext = mask.querySelector('#g_next');
+        var bAlt = mask.querySelector('#g_alt');
         if (bClose) bClose.onclick = closeGuide;
         if (bPrev) bPrev.onclick = function () { render(idx - 1); };
+        if (bAlt) bAlt.onclick = function () {
+          // 已确认是独立 App：标记安全、结束搬家，以后只按周期提醒备份
+          setNum(SAFE_KEY, 1);
+          setNum(DONE_KEY, Date.now());
+          setNum(EXPORT_KEY, 0);
+          closeGuide();
+          toast('已确认：你的图标是独立 App，不用改。记得每 7 天点一次导出。');
+        };
         if (bNext) bNext.onclick = function () {
-          if (idx === STEPS.length - 1) {
+          if (idx === cur.length - 1) {
             setNum(DONE_KEY, Date.now());
             closeGuide();
             return;
@@ -777,25 +830,31 @@
 
       function openGuide(start) {
         closeGuide();
+        cur = (start === 'backup') ? BACKUP_STEPS : STEPS;
         mask = document.createElement('div');
         mask.id = 'jgb_guide';
         document.body.appendChild(mask);
-        render(typeof start === 'number' ? start - 1 : 0);
+        render(start === 'backup' ? 0 : (typeof start === 'number' ? start - 1 : 0));
       }
       window.__jgbOpenGuide = openGuide;
 
-      // 自动弹：iOS 且还没走完向导，且备份过期
+      // 自动弹：
+      //  - 没确认过安全的人：备份过期弹搬家向导
+      //  - 已确认是独立 App 的人：备份过期只提醒导出一次，不弹搬家
       var now = Date.now();
       var lastExport = num(EXPORT_KEY);
       var stale = !lastExport || (now - lastExport > STALE_DAYS * DAY);
       var done = !!num(DONE_KEY);
+      var safe = num(SAFE_KEY) === 1;
       var lastTip = num(TIP_KEY);
 
-      if (!stale || done) return;
+      if (!stale) return;
+      if (done && !safe) return;
       if (lastTip && now - lastTip < QUIET_DAYS * DAY) return;
 
       setNum(TIP_KEY, now);
       setTimeout(function () {
+        if (done && safe) { openGuide('backup'); return; }
         var s = num(STEP_KEY) || 1;
         if (s > STEPS.length) s = 1;
         openGuide(s);
