@@ -39,7 +39,11 @@
 <script>
 const out = { env: '', idb: '', opfs: '', ls: '', cs: '', verdict: '' };
 const $ = (id) => document.getElementById(id);
-const put = (k, v) => { out[k] = v; $(k).textContent = v; };
+const put = (k, v) => {
+  out[k] = v;
+  const el = $(k === 'verdict' ? 'verdictText' : k);
+  if (el) el.textContent = v;
+};
 
 function fmtBytes(n) {
   n = Number(n || 0);
