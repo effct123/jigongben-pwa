@@ -55,6 +55,17 @@ _flutter.buildConfig = {"engineRevision":"af7e796e161ae0bb1ff0758c71a7105418bd9d
     cfg.assetBase = base;
   }
   function standard() {
+    // 让 loader 注入的 <script> 带 crossorigin=anonymous：跨域时凭据模式变为 omit，
+    // 与上面进度 fetch（默认 same-origin，跨域即 omit）的 HTTP 缓存键一致，
+    // 主包只下 once。不加的话跨域 script 默认带 cookie，缓存键不同会白下第二遍（弱网致命）。
+    try {
+      var ce = document.createElement.bind(document);
+      document.createElement = function (tag) {
+        var el = ce(tag);
+        if (String(tag).toLowerCase() === "script") { el.crossOrigin = "anonymous"; }
+        return el;
+      };
+    } catch (e) {}
     _flutter.loader.load({ config: cfg });
   }
   var url = base + "main.dart.js";

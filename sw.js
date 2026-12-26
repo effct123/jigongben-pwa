@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '766266e9ff';
+const VERSION = '13639c8a37';
 // 固定缓存名：发版只做增量补齐，不再让用户整包重下
 const CACHE = 'jgb-web-static';
 const LEGACY = 'jgb-web-';
@@ -253,6 +253,27 @@ async function primeCore() {
   }));
 }
 
+// 只补小件（几百 KB 级），不碰主包/wasm/字体，避免和首帧抢带宽
+const SMALL_SHELL = [
+  'index.html',
+  'flutter_bootstrap.js',
+  'manifest.json',
+  'canvaskit/canvaskit.js',
+  'canvaskit/chromium/canvaskit.js',
+];
+async function primeSmall() {
+  const cache = await caches.open(CACHE);
+  await Promise.all(SMALL_SHELL.map(async (path) => {
+    const url = path === 'index.html' ? 'index.html' : urlOf(path);
+    try {
+      const hit = await cache.match(url, { ignoreSearch: true });
+      if (hit) return;
+      const res = await fetch(new Request(url, { mode: path === 'index.html' || !BASE ? 'same-origin' : 'cors' }));
+      if (res && res.ok) await cache.put(url, res);
+    } catch (e) {}
+  }));
+}
+
 async function warmAll() {
   if (warming) return;
   // base 未知时先不下手：否则会把同源和 CDN 两套 URL 都缓存一遍
@@ -374,11 +395,10 @@ self.addEventListener('message', (event) => {
     suffixMap = null;
     caches.open(CACHE).then((c) => c.put('__base__', new Response(BASE))).catch(() => {});
     // 启动壳延后补：首帧正在抢带宽（main.dart.js + canvaskit ≈14MB），
-    // 立刻并发下载 20MB 会让首屏从 8 秒拖到 20 秒以上，用户看到的就是「卡在 logo」。
-    // 先下最小可用集（8 秒后，避开首帧争抢），完成后再补其余启动壳小件。
-    setTimeout(() => {
-      primeMin().then(() => setTimeout(() => { primeCore(); }, 2500));
-    }, 8000);
+    // 立刻并发下载会让首屏从 8 秒拖到 20 秒以上，用户看到的就是「卡在 logo」。
+    // 这里只补「小件」；主包/引擎 wasm/字体这些大件一律等首帧后的 cache-min，
+    // 绝不在首帧还没出来时并发重下（弱网下那是雪上加霜）。
+    setTimeout(() => { primeSmall(); }, 8000);
     return;
   }
   if (data.type === 'cache-min') {
@@ -459,12 +479,16 @@ self.addEventListener('fetch', (event) => {
     return cache.match(url, { ignoreSearch: true });
   }
 
-  // 静态资源：缓存优先 + 后台静默更新
+  // 静态资源：缓存优先。CDN 带 sha 的资源内容永不变，命中后不做后台重下
+  // （弱网下那次「静默更新」会和首屏抢带宽，把主包白下两遍）；
+  // 只有同源资源（回退线路，文件名不带 sha）才后台刷新保证不发陈旧版。
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req, { ignoreSearch: true });
     if (hit) {
-      fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
+      if (url.origin === self.location.origin) {
+        fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
+      }
       return hit;
     }
     if (url.origin === self.location.origin) {
