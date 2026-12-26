@@ -128,7 +128,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@499bf189118f1de391e49b98ee3b802d54642420/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -157,6 +157,18 @@
       function boot(base) {
         window.__ASSET_BASE = base;
         try { localStorage.setItem(KEY, base); } catch (e) {}
+        // 申请持久化存储：iOS/Safari 对「7 天没交互」的站点会回收网站数据，
+        // 一旦被回收，本地账本（OPFS/IndexedDB）就整块消失，用户看到的就是「记录全没了」。
+        // 授予持久化后系统不再自动清理。失败也无副作用，只是继续按普通站点对待。
+        try {
+          if (navigator.storage && navigator.storage.persist) {
+            navigator.storage.persisted().then(function (already) {
+              if (!already) navigator.storage.persist().then(function (granted) {
+                console.log('[PWA] 持久化存储: ' + (granted ? '已授予' : '未授予'));
+              }).catch(function () {});
+            }).catch(function () {});
+          }
+        } catch (e) {}
         console.log('[BOOT] boot base=' + (base || 'origin') + ' t=' + Math.round(performance.now()) + ' mode=' + (window.__fbMode || '') + ' mirror=' + (window.__mirror || ''));
         preload(base);
         // 后台缓存预热：告诉 SW 用哪个 base（离线时两边必须一致）
