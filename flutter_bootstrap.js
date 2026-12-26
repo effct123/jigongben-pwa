@@ -54,17 +54,11 @@ _flutter.buildConfig = {"engineRevision":"af7e796e161ae0bb1ff0758c71a7105418bd9d
     cfg.entrypointBaseUrl = base;
     cfg.assetBase = base;
   }
-  function onLoaded(engineInitializer) {
-    engineInitializer.initializeEngine(cfg).then(function (appRunner) {
-      appRunner.runApp();
-    });
-  }
   function standard() {
     _flutter.loader.load({ config: cfg });
   }
   var url = base + "main.dart.js";
-  var canStream = window.fetch && window.Blob && window.URL &&
-    URL.createObjectURL && window.ReadableStream;
+  var canStream = window.fetch && window.ReadableStream;
   if (!canStream) { standard(); return; }
   // 默认 credentials(same-origin) 与 index.html 的 preload(crossorigin=anonymous) 一致，
   // 命中同一份预载，不重复下载（写成 omit 反而会错过预载导致下两遍）
@@ -86,9 +80,11 @@ _flutter.buildConfig = {"engineRevision":"af7e796e161ae0bb1ff0758c71a7105418bd9d
     }
     return pump().then(function () {
       window.__mainDone = true;
-      var blob = new Blob(chunks, { type: "text/javascript" });
-      var bu = URL.createObjectURL(blob);
-      _flutter.loader.loadEntrypoint({ entrypointUrl: bu, onEntrypointLoaded: onLoaded });
+      // 不用 blob 执行：dart2js 的 deferred 分片地址取自 currentScript.src，
+      // blob: 会让统计/设置/我的的分片全部 404。这里 fetch 只为进度+预热 HTTP 缓存，
+      // 执行仍走真实地址的 <script>（命中刚下好的缓存，不会重复下载），分片地址保持正确。
+      chunks = null;
+      standard();
     });
   }).catch(function (e) {
     console.warn("[BOOT] 主包 fetch 失败，回退本站标准加载", e);
