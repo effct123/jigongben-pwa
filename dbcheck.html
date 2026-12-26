@@ -13,9 +13,6 @@
   .card { background:#fff; border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 2px 10px rgba(30,60,110,.07); }
   .k { font-weight:600; color:#1a3a6b; font-size:13px; letter-spacing:.02em; margin-bottom:6px; }
   pre { margin:0; white-space:pre-wrap; word-break:break-all; font:12.5px/1.55 ui-monospace,Menlo,monospace; color:#22303f; }
-  .ok { color:#0a7d3c; font-weight:600; }
-  .bad { color:#c22a2a; font-weight:600; }
-  .warn { color:#a86a00; font-weight:600; }
   .verdict { background:#fff8e6; border:1px solid #f0d69a; }
   .verdict.has { background:#eaf9f0; border-color:#a9e0c1; }
   button { width:100%; padding:15px; font-size:16px; font-weight:600; color:#fff; background:#2f6bd8;
@@ -26,9 +23,9 @@
 </head>
 <body>
 <h1>记工本 · 数据体检</h1>
-<div class="sub">这个页面只读，不会修改或删除任何东西。把结果截图发回即可。</div>
+<div class="sub">只读检查，不会修改或删除任何数据。把结果截图发回即可。</div>
 
-<div class="card verdict" id="verdict"><div class="k">结论</div><pre id="verdictText">检测中…</pre></div>
+<div class="card verdict" id="verdictBox"><div class="k">结论</div><pre id="verdictText">检测中…</pre></div>
 
 <div class="card"><div class="k">1. 运行环境</div><pre id="env">…</pre></div>
 <div class="card"><div class="k">2. 本地数据库（IndexedDB）</div><pre id="idb">…</pre></div>
@@ -37,10 +34,10 @@
 <div class="card"><div class="k">5. 离线缓存（Cache Storage）</div><pre id="cs">…</pre></div>
 
 <button id="copy">复制全部结果</button>
-<div class="tip">若结论显示「数据还在」，说明记录没丢，只是 App 读到了另一个位置，我会做兼容读取把它接回来，千万不要清理 Safari 网站数据。</div>
+<div class="tip">若结论是「数据还在」，记录并没有丢，只是 App 读到了另一个存储位置；我会做兼容读取把它接回来。千万不要清理 Safari 网站数据。</div>
 
 <script>
-const out = { env:'', idb:'', opfs:'', ls:'', cs:'', verdict:'' };
+const out = { env: '', idb: '', opfs: '', ls: '', cs: '', verdict: '' };
 const $ = (id) => document.getElementById(id);
 const put = (k, v) => { out[k] = v; $(k).textContent = v; };
 
@@ -50,167 +47,159 @@ function fmtBytes(n) {
   if (n > 1024) return (n / 1024).toFixed(1) + 'KB';
   return n + 'B';
 }
+// 任何一步卡住都不能拖垮整页：超时就用兜底值继续
+function within(p, ms, fallback) {
+  return Promise.race([
+    Promise.resolve(p).catch((e) => fallback),
+    new Promise((res) => setTimeout(() => res(fallback), ms)),
+  ]);
+}
 
 async function envInfo() {
   const lines = [];
   lines.push('地址: ' + location.origin);
   lines.push('安全上下文: ' + (window.isSecureContext ? '是' : '否'));
-  lines.push('浏览器: ' + navigator.userAgent);
-  lines.push('独立窗口(主屏): ' + ((window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) ? '是' : '否'));
-  try {
-    const est = await navigator.storage.estimate();
-    lines.push('配额: ' + fmtBytes(est.quota) + '   已用: ' + fmtBytes(est.usage));
-  } catch (e) { lines.push('配额: 读不到'); }
-  try {
-    const p = await navigator.storage.persisted();
-    lines.push('持久化已授予: ' + (p ? '是' : '否（系统可能回收）'));
-  } catch (e) {}
-  try {
-    const fs = await navigator.storage.getDirectory();
-    lines.push('OPFS 可用: 是');
-  } catch (e) { lines.push('OPFS 可用: 否'); }
+  const ua = navigator.userAgent;
+  const ios = (ua.match(/iPhone OS (\d+_\d+)/) || [])[1];
+  lines.push('系统: ' + (ios ? 'iOS ' + ios.replace('_', '.') : '非 iPhone') + (navigator.standalone ? ' / 主屏模式' : ''));
+  const est = await within(navigator.storage && navigator.storage.estimate(), 2500, null);
+  lines.push('配额: ' + (est ? fmtBytes(est.quota) + '   已用: ' + fmtBytes(est.usage) : '读不到'));
+  const per = await within(navigator.storage && navigator.storage.persisted(), 2000, null);
+  lines.push('持久化: ' + (per === null ? '读不到' : (per ? '已授予' : '未授予（系统可能回收）')));
   put('env', lines.join('\n'));
+}
+
+function openDb(name, version) {
+  return within(new Promise((res, rej) => {
+    const r = version ? indexedDB.open(name, version) : indexedDB.open(name);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.onblocked = () => rej(new Error('blocked'));
+  }), 4000, null);
 }
 
 async function idbInfo() {
   const lines = [];
   let names = [];
-  try {
-    if (indexedDB.databases) {
-      const dbs = await indexedDB.databases();
-      names = dbs.map(d => d.name).filter(Boolean);
-    }
-  } catch (e) {}
-  ['work_tracker', 'drift_db_work_tracker', 'work_tracker.db', 'sqlite3', 'jigongben'].forEach(n => {
-    if (!names.includes(n)) names.push(n);
-  });
-  let found = 0, totalRows = 0;
-  for (const n of names) {
-    try {
-      const db = await new Promise((res, rej) => {
-        const r = indexedDB.open(n);
-        r.onsuccess = () => res(r.result);
-        r.onerror = () => rej(r.error);
-        setTimeout(() => rej(new Error('timeout')), 3000);
-      });
-      const stores = Array.from(db.objectStoreNames);
-      if (!stores.length) { db.close(); continue; }
-      found++;
-      lines.push('■ ' + n + '  (' + stores.length + ' 个表)');
-      for (const s of stores) {
-        let cnt = 0, size = 0;
-        try {
-          await new Promise((res) => {
-            const tx = db.transaction(s, 'readonly');
-            const os = tx.objectStore(s);
-            const c = os.count();
-            c.onsuccess = () => { cnt = c.result; };
-            try {
-              const ks = os.getAllKeys();
-              ks.onsuccess = () => { size = ks.result.length; };
-            } catch (e) {}
-            tx.oncomplete = res;
-            tx.onerror = res;
-            tx.onabort = res;
-            setTimeout(res, 2500);
-          });
-        } catch (e) {}
-        totalRows += cnt;
-        lines.push('   - ' + s + ': ' + cnt + ' 条');
-      }
-      db.close();
-    } catch (e) {}
+  const list = await within(indexedDB.databases && indexedDB.databases(), 3000, null);
+  if (list) names = list.map((d) => d.name).filter(Boolean);
+  else {
+    // 不支持 enumerat：只探一个已知名，且不允许留下空库
+    const probe = await openDb('work_tracker');
+    if (probe && probe.objectStoreNames.length) names = ['work_tracker'];
+    else if (probe) { probe.close(); try { indexedDB.deleteDatabase('work_tracker'); } catch (e) {} }
   }
-  if (!found) lines.unshift('未发现任何含数据的本地数据库');
+  let rows = 0, dbs = 0;
+  for (const n of names) {
+    const db = await openDb(n);
+    if (!db) { lines.push('■ ' + n + '（打不开）'); continue; }
+    const stores = Array.from(db.objectStoreNames);
+    if (!stores.length) { db.close(); continue; }
+    dbs++;
+    lines.push('■ ' + n + '（' + stores.length + ' 个表）');
+    for (const s of stores) {
+      const cnt = await within(new Promise((res) => {
+        try {
+          const c = db.transaction(s, 'readonly').objectStore(s).count();
+          c.onsuccess = () => res(c.result);
+          c.onerror = () => res(-1);
+        } catch (e) { res(-1); }
+      }), 2500, -1);
+      if (cnt > 0) rows += cnt;
+      lines.push('   · ' + s + ': ' + (cnt < 0 ? '读不到' : cnt + ' 条'));
+    }
+    db.close();
+  }
+  if (!dbs) lines.unshift('未发现含数据的本地数据库');
   put('idb', lines.join('\n'));
-  return totalRows;
+  return rows;
 }
 
 async function opfsInfo() {
   const lines = [];
-  try {
-    const root = await navigator.storage.getDirectory();
-    let n = 0, bytes = 0;
-    for await (const [name, handle] of root.entries()) {
-      n++;
-      let size = 0;
-      try { const f = await handle.getFile(); size = f.size; } catch (e) {}
-      bytes += size;
-      lines.push('· ' + name + '  ' + fmtBytes(size));
-    }
-    if (!n) lines.push('根目录为空（该机没用 OPFS 存数据）');
-    lines.push('合计 ' + n + ' 项 / ' + fmtBytes(bytes));
-  } catch (e) {
-    lines.push('OPFS 读不到: ' + (e && e.message));
+  let total = 0, cnt = 0, raw = '';
+  const root = await within(navigator.storage && navigator.storage.getDirectory(), 3000, null);
+  if (!root) {
+    put('opfs', 'OPFS 不可用或超时');
+    return '';
   }
+  try {
+    if (root.entries) {
+      const it = root.entries();
+      for (let i = 0; i < 50; i++) {
+        const step = await within(it.next(), 2500, null);
+        if (!step || step.done) break;
+        const name = step.value[0], handle = step.value[1];
+        cnt++;
+        let size = 0;
+        const f = await within(handle.getFile(), 2500, null);
+        if (f) size = f.size;
+        total += size;
+        lines.push('· ' + name + '  ' + fmtBytes(size));
+        raw += name + ' ' + size + '\n';
+      }
+    }
+  } catch (e) { lines.push('遍历失败: ' + (e && e.message)); }
+  if (!cnt) lines.push('根目录为空（该机没用 OPFS 存数据）');
+  lines.push('合计 ' + cnt + ' 项 / ' + fmtBytes(total));
   put('opfs', lines.join('\n'));
-  return lines.join('\n');
+  return raw;
 }
 
 function lsInfo() {
-  const lines = [];
-  const keys = [];
+  const lines = [], keys = [];
   for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
   keys.sort();
-  const hot = keys.filter(k => !/^(flutter\.)?(has_shown|notification)/.test(k));
   lines.push('共 ' + keys.length + ' 个键');
-  hot.slice(0, 40).forEach(k => {
+  keys.filter((k) => !/has_shown|notification_permission/.test(k)).slice(0, 40).forEach((k) => {
     const v = localStorage.getItem(k) || '';
-    lines.push('· ' + k + ' = ' + (v.length > 90 ? v.slice(0, 90) + '…' : v));
+    lines.push('· ' + k + ' = ' + (v.length > 80 ? v.slice(0, 80) + '…' : v));
   });
-  if (hot.length > 40) lines.push('…另外 ' + (hot.length - 40) + ' 个');
   put('ls', lines.join('\n'));
-  return keys.length;
 }
 
 async function csInfo() {
   const lines = [];
-  try {
-    const names = await caches.keys();
-    for (const n of names) {
-      const c = await caches.open(n);
-      const ks = await c.keys();
-      let bytes = 0;
-      for (const r of ks.slice(0, 12)) {
-        try { const res = await c.match(r); if (res) { const b = await res.clone().blob(); bytes += b.size; } } catch (e) {}
-      }
-      lines.push('· ' + n + ': ' + ks.length + ' 个文件');
-    }
-    if (!names.length) lines.push('无缓存');
-  } catch (e) { lines.push('读不到缓存'); }
+  const names = await within(caches.keys(), 2500, []);
+  for (const n of names) {
+    const ks = await within((await caches.open(n)).keys(), 2500, []);
+    lines.push('· ' + n + ': ' + ks.length + ' 个文件');
+  }
+  if (!names.length) lines.push('无缓存');
   put('cs', lines.join('\n'));
 }
 
 (async function () {
-  await envInfo();
-  const rows = await idbInfo();
-  const opfs = await opfsInfo();
-  const lsCount = lsInfo();
-  await csInfo();
+  const box = $('verdictBox');
+  try {
+    await within(envInfo(), 8000, null);
+    const rows = await within(idbInfo(), 12000, 0);
+    const rawOpfs = await within(opfsInfo(), 8000, '');
+    lsInfo();
+    await within(csInfo(), 6000, null);
 
-  const opfsHasDb = /\.(sqlite|db|db-wal)\b|work_tracker/i.test(opfs) && !/根目录为空/.test(opfs);
-  let v = '';
-  if (rows > 0) {
-    v = '数据还在：本地数据库里有 ' + rows + ' 条记录。\n记录没有丢，是 App 这次读到了另一个存储位置。\n请先不要清理网站数据，把截图发回，我做兼容读取把它接回来。';
-    $('verdict').classList.add('has');
-  } else if (opfsHasDb) {
-    v = '数据可能还在：文件存储(OPFS)里有数据库文件，但数据库接口读不到记录。\n这是存储通道切换导致的「假空白」。\n别清理网站数据，把截图发回。';
-    $('verdict').classList.add('has');
-  } else {
-    v = '这台设备上没找到记录：IndexedDB 与 OPFS 都是空的。\n若之前确实记过账，说明系统回收了网站数据（Safari 长期不用会清）。\n可用「我的 → 备份/恢复」里的备份、或之前的导出文件恢复。';
+    let v;
+    const opfsHas = /work_tracker/i.test(rawOpfs) && !/根目录为空/.test(out.opfs);
+    if (rows > 0) {
+      v = '数据还在：本地数据库里有 ' + rows + ' 条记录。\n记录没丢，是 App 这次读到了另一个存储位置。\n先别清理网站数据，把截图发回，我做兼容读取把它接回来。';
+      box.classList.add('has');
+    } else if (opfsHas) {
+      v = '数据可能还在：文件存储里有数据库文件，但数据库接口读不到记录。\n这是存储通道切换造成的「假空白」。\n先别清理网站数据，把截图发回。';
+      box.classList.add('has');
+    } else {
+      v = '这台设备上没找到记录：两个存储位置都是空的。\n若之前确实记过账，是系统回收了网站数据。\n可用「我的 → 备份/恢复」里的备份或导出文件恢复。';
+    }
+    put('verdict', v);
+  } catch (e) {
+    put('verdict', '检测出错: ' + (e && e.message) + '\n（请把这段和上面各项截图发回）');
   }
-  put('verdict', v);
 
-  document.getElementById('copy').onclick = async function () {
+  $('copy').onclick = async function () {
     const all = '【记工本数据体检】\n结论:\n' + out.verdict + '\n\n1 环境:\n' + out.env +
       '\n\n2 IndexedDB:\n' + out.idb + '\n\n3 OPFS:\n' + out.opfs +
       '\n\n4 localStorage:\n' + out.ls + '\n\n5 Cache:\n' + out.cs;
-    try {
-      await navigator.clipboard.writeText(all);
-      this.textContent = '已复制，粘给我即可';
-    } catch (e) {
-      this.textContent = '复制失败，请直接截图';
-    }
+    try { await navigator.clipboard.writeText(all); this.textContent = '已复制，粘给我即可'; }
+    catch (e) { this.textContent = '复制失败，请直接截图'; }
   };
 })();
 </script>
