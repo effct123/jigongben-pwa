@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '13639c8a37';
+const VERSION = 'cb1954cb25';
 // 固定缓存名：发版只做增量补齐，不再让用户整包重下
 const CACHE = 'jgb-web-static';
 const LEGACY = 'jgb-web-';
@@ -455,8 +455,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (!cacheable(url)) return;
 
-  // 导航：先用缓存的 index.html 秒开，再后台取新版替换（不阻塞）
+  // 导航：只有「启动壳」路径（站点根 / index.html）才用缓存秒开，
+  // 其余页面（如 dbcheck.html）必须走网络，否则任何页面都会被换成 App 首页。
   if (req.mode === 'navigate') {
+    const p = url.pathname;
+    if (!(p.endsWith('/') || p.endsWith('/index.html'))) return;
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match('index.html');
