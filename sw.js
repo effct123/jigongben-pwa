@@ -57,6 +57,7 @@ const WARM = [
   'assets/shaders/ink_sparkle.frag',
   'assets/shaders/liquid_lens.frag',
   'assets/shaders/stretch_effect.frag',
+  'dbcheck.html',
   'flutter.js',
   'icons/Icon-512.png',
   'icons/Icon-maskable-192.png',
