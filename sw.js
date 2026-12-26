@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '1995154ddb';
+const VERSION = '4153b19395';
 // 固定缓存名：发版只做增量补齐，不再让用户整包重下
 const CACHE = 'jgb-web-static';
 const LEGACY = 'jgb-web-';
