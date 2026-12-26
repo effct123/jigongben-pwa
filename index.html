@@ -128,7 +128,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@499bf189118f1de391e49b98ee3b802d54642420/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -137,17 +137,21 @@
         var ua = navigator.userAgent;
         var isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/OPR\//.test(ua);
         var ck = base + (isChromium ? 'canvaskit/chromium/' : 'canvaskit/');
-        function pre(url, as, type, cors) {
+        function pre(url, as, type, cors, prio) {
           var l = document.createElement('link');
           l.rel = 'preload'; l.href = url; l.as = as;
           if (type) l.type = type;
           if (cors) l.setAttribute('crossorigin', '');
+          // 弱网下让主包和引擎 wasm 抢在字体前面（Safari 17.2+ 支持，旧版忽略无副作用）
+          if (prio) try { l.fetchPriority = prio; } catch (e) {}
           document.head.appendChild(l);
         }
-        pre(base + 'main.dart.js', 'script', null, !!base);
-        pre(ck + 'canvaskit.js', 'script', null, true);
-        pre(ck + 'canvaskit.wasm', 'fetch', 'application/wasm', true);
-        pre(base + 'assets/assets/fonts/MiSans-Regular.ttf', 'fetch', 'font', true);
+        // 主包由 flutter_bootstrap.js 自己 fetch（带进度），这里用 as=fetch+crossorigin
+        // 预热同一份请求（credentials 对齐），命中预载不重复下载
+        pre(base + 'main.dart.js', 'fetch', null, true, 'high');
+        pre(ck + 'canvaskit.js', 'script', null, true, 'high');
+        pre(ck + 'canvaskit.wasm', 'fetch', 'application/wasm', true, 'high');
+        pre(base + 'assets/assets/fonts/MiSans-Regular.ttf', 'fetch', 'font', true, null);
       }
 
       function boot(base) {
@@ -255,29 +259,34 @@
           try { localStorage.setItem('jgb_mirror', JSON.stringify({ pin: pin, host: host, base: base, ts: Date.now() })); } catch (e) {}
           boot(base);
         }
-        // 全部都没测出结果也不能一直等：4 秒必发车（回退本站）
-        var timer = setTimeout(function () { pick('', '', 'timeout'); }, 4000);
+        // 兜底必须给一个「能跑起来」的地址：国内回退本站（GitHub Pages 约 80KB/s）
+        // 等于在主包 6MB 上等一分多钟，用户看到的就是一直卡 logo。
+        // 所以测速超时后直接选 jsDelivr 主域，只有三域全部报错才回退本站。
+        var timer = setTimeout(function () {
+          pick(withHost(CDN, 'cdn.jsdelivr.net'), 'cdn.jsdelivr.net', 'timeout');
+        }, 1500);
         var results = [];
         var left = hosts.length;
         hosts.forEach(function (h) {
           var base = withHost(CDN, h);
           var t0 = Date.now();
           var ctl = ('AbortController' in window) ? new AbortController() : null;
-          var killer = setTimeout(function () { if (ctl) ctl.abort(); }, 3500);
+          // 测速只取 8KB 且 1.2 秒就放弃：慢机上「测速」本身不能再成为等待项
+          var killer = setTimeout(function () { if (ctl) ctl.abort(); }, 1200);
           fetch(base + 'main.dart.js', {
-            headers: { Range: 'bytes=0-32767' }, cache: 'no-store',
+            headers: { Range: 'bytes=0-8191' }, cache: 'no-store',
             signal: ctl ? ctl.signal : undefined
           }).then(function (r) {
             clearTimeout(killer);
             if (!r.ok) throw new Error('http ' + r.status);
-            // 镜像若不支持 Range 会返回整包：这里只读到 32KB 就断开，绝不拖走 6MB
+            // 镜像若不支持 Range 会返回整包：这里只读到 8KB 就断开，绝不拖走 6MB
             var rd = r.body.getReader();
             var got = 0;
             return (function read() {
               return rd.read().then(function (res) {
                 if (res.done) return got;
                 got += res.value.byteLength;
-                if (got >= 32768) { try { rd.cancel(); } catch (e) {} return got; }
+                if (got >= 8192) { try { rd.cancel(); } catch (e) {} return got; }
                 return read();
               });
             })();
@@ -309,6 +318,124 @@
         setTimeout(function () { boot.remove(); }, 320);
       }
     });
+
+    // ===== 启动看门狗（2026-12-26，专治「换台苹果手机就卡在 logo」）=====
+    // 慢机/弱网/旧 SW 残留都可能让首帧迟迟不来。这里只做三件事：
+    //   a) 每秒把真实进度写在启动壳上（已用秒数 + 关键大件就绪数），让人知道没死；
+    //   b) 只有「20 秒仍一个大件都没下完」才判定卡死，自动清一次坏缓存/旧 SW 并重载；
+    //      正在正常下载（哪怕很慢）绝不打断，避免弱网下反复从零重下；
+    //   c) 40 秒给一个能点的重试。全部只动启动壳文字，不触碰 App 任何界面。
+    (function () {
+      var ff = false;
+      var tipLock = false; // 修复/重试提示出现后，进度条不再覆盖它
+      window.addEventListener('flutter-first-frame', function () { ff = true; });
+      var t0 = performance.now();
+      function tip(t) {
+        var el = document.getElementById('bootTip');
+        if (el) el.textContent = t;
+      }
+      // 关键大件：主包 / 引擎 js / 引擎 wasm / 字体。下载完成会出现在 resource timing 里，
+      // 跨域也能看到名字（不需要 Timing-Allow-Origin），轮询即可，兼容旧 Safari。
+      var KEYS = ['main.dart.js', 'canvaskit.js', 'canvaskit.wasm', 'MiSans-Regular.ttf'];
+      function seenCount() {
+        try {
+          var es = performance.getEntriesByType('resource');
+          var hit = {};
+          for (var i = 0; i < es.length; i++) {
+            var n = es[i].name;
+            for (var k = 0; k < KEYS.length; k++) {
+              if (n.indexOf(KEYS[k]) !== -1) hit[KEYS[k]] = 1;
+            }
+          }
+          return Object.keys(hit).length;
+        } catch (e) { return 0; }
+      }
+      window.__bootSeen = seenCount;
+      // 主包真实下载进度（flutter_bootstrap.js 里边下边写 __mainGot）
+      function mainProgress() {
+        if (window.__mainDone) return ''; // 主包下完后改报大件就绪数
+        var g = window.__mainGot || 0;
+        if (!g) return '';
+        var mb = (g / 1048576).toFixed(1);
+        var t = window.__mainTotal || 0;
+        // Content-Length 是压缩后大小，解压字节可能超过它：超过就只报已下 MB
+        if (t && g <= t) return ' · 主包 ' + Math.floor(g * 100 / t) + '%';
+        return ' · 主包 ' + mb + 'MB';
+      }
+      function mainSeen() {
+        try {
+          var es = performance.getEntriesByType('resource');
+          for (var i = 0; i < es.length; i++) {
+            if (es[i].name.indexOf('main.dart.js') !== -1) return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+      // 卡死判定盯住关键链：主包没下完且几乎没流过字节 → 卡在主包；
+      // 主包下完了但引擎/字体迟迟不齐（<2 件）→ 卡在引擎。其余一律算「正在正常下载」。
+      function stalled() {
+        var mainOk = window.__mainDone || mainSeen();
+        if (mainOk) return seenCount() < 2;
+        return (window.__mainGot || 0) < 65536;
+      }
+      // 1) 3 秒起每秒刷新进度：已用秒数 + 主包百分比/大件就绪数，弱网下数字一直在动
+      var ticker = setInterval(function () {
+        if (ff) { clearInterval(ticker); return; }
+        if (tipLock) return;
+        var s = Math.floor((performance.now() - t0) / 1000);
+        if (s < 3) return;
+        var n = seenCount();
+        var mp = mainProgress();
+        tip('正在加载 · ' + s + ' 秒' + (mp || (n ? ' · 大件已就绪 ' + n + '/4' : ' · 正在下载资源')));
+      }, 1000);
+      // 2) 20 秒：仅当关键链毫无进展（主包没流过 64KB，或主包好了但引擎大件不齐）
+      //    才判定卡死，自动清一次坏缓存/旧 SW 并重载；正在正常下载（哪怕很慢）绝不打断
+      setTimeout(function () {
+        if (ff) return;
+        if (!stalled()) return;
+        var fixed = false;
+        try { fixed = sessionStorage.getItem('jgb_boot_fix') === '1'; } catch (e) {}
+        if (fixed) return;
+        try { sessionStorage.setItem('jgb_boot_fix', '1'); } catch (e) {}
+        tipLock = true;
+        tip('正在自动修复加载…');
+        try { localStorage.removeItem('jgb_mirror'); } catch (e) {}
+        try { localStorage.removeItem('jgb_asset_base'); } catch (e) {}
+        var go = function () { location.reload(); };
+        var clearCaches = function (next) {
+          if (window.caches && caches.keys) {
+            caches.keys().then(function (ks) {
+              Promise.all(ks.map(function (k) { return caches.delete(k); })).then(next, next);
+            }, next);
+          } else next();
+        };
+        var clearSw = function (next) {
+          if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function (rs) {
+              Promise.all(rs.map(function (r) { return r.unregister(); })).then(next, next);
+            }, next);
+          } else next();
+        };
+        clearCaches(function () { clearSw(go); });
+        // 兜底：修复链路自己卡住也要重载，不能停在「正在修复」
+        setTimeout(go, 3500);
+      }, 20000);
+      // 3) 40 秒：给一个能点的重试，别让人干等
+      setTimeout(function () {
+        if (ff) return;
+        tipLock = true;
+        tip('加载较慢 · 点这里重试');
+        var b = document.getElementById('boot');
+        if (b) {
+          b.style.cursor = 'pointer';
+          b.addEventListener('click', function () { location.reload(); });
+        }
+      }, 40000);
+      // 4) 旧系统兜底：没有 WebAssembly 引擎起不来
+      try {
+        if (typeof WebAssembly !== 'object') tip('浏览器版本过低，请升级到 iOS 15 及以上');
+      } catch (e) {}
+    })();
   </script>
 </head>
 <body>

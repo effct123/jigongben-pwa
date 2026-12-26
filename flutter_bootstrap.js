@@ -43,6 +43,8 @@ _flutter.buildConfig = {"engineRevision":"af7e796e161ae0bb1ff0758c71a7105418bd9d
 
 // 记工本：大文件走 CDN（GitHub Pages 国内实测 ~80KB/s，CDN 实测 ~1.8MB/s），
 // 由 index.html 先探测再决定 base；探测失败自动回退本站，不影响打开。
+// 2026-12-26：主包改为自己 fetch —— 拿到真实下载进度（启动壳上显示 MB），
+// 且 CDN 拉不动时自动回退本站标准加载，不再永远卡在 logo。
 (function () {
   var base = window.__ASSET_BASE || "";
   var cfg = {
@@ -52,5 +54,54 @@ _flutter.buildConfig = {"engineRevision":"af7e796e161ae0bb1ff0758c71a7105418bd9d
     cfg.entrypointBaseUrl = base;
     cfg.assetBase = base;
   }
-  _flutter.loader.load({ config: cfg });
+  function onLoaded(engineInitializer) {
+    engineInitializer.initializeEngine(cfg).then(function (appRunner) {
+      appRunner.runApp();
+    });
+  }
+  function standard() {
+    _flutter.loader.load({ config: cfg });
+  }
+  var url = base + "main.dart.js";
+  var canStream = window.fetch && window.Blob && window.URL &&
+    URL.createObjectURL && window.ReadableStream;
+  if (!canStream) { standard(); return; }
+  // 默认 credentials(same-origin) 与 index.html 的 preload(crossorigin=anonymous) 一致，
+  // 命中同一份预载，不重复下载（写成 omit 反而会错过预载导致下两遍）
+  fetch(url).then(function (r) {
+    if (!r.ok) throw new Error("http " + r.status);
+    var total = +r.headers.get("Content-Length") || 0;
+    var rd = r.body && r.body.getReader ? r.body.getReader() : null;
+    if (!rd) throw new Error("no reader");
+    var chunks = [], got = 0;
+    function pump() {
+      return rd.read().then(function (x) {
+        if (x.done) return;
+        chunks.push(x.value);
+        got += x.value.byteLength;
+        window.__mainGot = got;
+        window.__mainTotal = total;
+        return pump();
+      });
+    }
+    return pump().then(function () {
+      window.__mainDone = true;
+      var blob = new Blob(chunks, { type: "text/javascript" });
+      var bu = URL.createObjectURL(blob);
+      _flutter.loader.loadEntrypoint({ entrypointUrl: bu, onEntrypointLoaded: onLoaded });
+    });
+  }).catch(function (e) {
+    console.warn("[BOOT] 主包 fetch 失败，回退本站标准加载", e);
+    window.__mainFail = String(e);
+    if (base) {
+      // CDN 失败：回退本站（含 SW 缓存），并把记忆清掉避免下次再撞
+      window.__ASSET_BASE = "";
+      cfg.canvasKitBaseUrl = "canvaskit/";
+      delete cfg.entrypointBaseUrl;
+      delete cfg.assetBase;
+      try { localStorage.setItem("jgb_asset_base", ""); } catch (e2) {}
+      try { localStorage.removeItem("jgb_mirror"); } catch (e2) {}
+    }
+    standard();
+  });
 })();

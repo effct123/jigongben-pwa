@@ -1,6 +1,6 @@
 // 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
 // 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = '0df7b51d78';
+const VERSION = '681bfbaea4';
 // 固定缓存名：发版只做增量补齐，不再让用户整包重下
 const CACHE = 'jgb-web-static';
 const LEGACY = 'jgb-web-';
@@ -176,12 +176,31 @@ function urlOf(path) {
   return BASE ? BASE + path : path;
 }
 
+// 关键大件只接受「完整」响应：Safari 上出现过半包响应被写进缓存，
+// 之后每次启动都拿半个 main.dart.js，表现为永久卡在启动图。
+const MIN_BYTES = {
+  'main.dart.js': 500000,
+  'canvaskit/canvaskit.wasm': 1000000,
+  'canvaskit/chromium/canvaskit.wasm': 1000000,
+  'assets/assets/fonts/MiSans-Regular.ttf': 200000,
+};
+
+function intact(path, res) {
+  if (!res) return false;
+  if (!(res.ok || res.type === 'opaque')) return false;
+  if (res.type === 'opaque') return true; // 不透明响应读不到长度，只能信任
+  const need = MIN_BYTES[path];
+  if (!need) return true;
+  const len = parseInt(res.headers.get('content-length') || '0', 10);
+  return !len || len >= need;
+}
+
 async function cacheOne(cache, path) {
   const url = urlOf(path);
   const hit = await cache.match(url, { ignoreSearch: true });
   if (hit) return true;
   const res = await fetch(new Request(url, { mode: BASE ? 'cors' : 'same-origin' }));
-  if (res && (res.ok || res.type === 'opaque')) {
+  if (intact(path, res)) {
     await cache.put(url, res);
     return true;
   }
@@ -206,7 +225,7 @@ async function primeMin() {
       const hit = await cache.match(url, { ignoreSearch: true });
       if (hit) return;
       const res = await fetch(new Request(url, { mode: BASE ? 'cors' : 'same-origin' }));
-      if (res && (res.ok || res.type === 'opaque')) await cache.put(url, res);
+      if (intact(path, res)) await cache.put(url, res);
     } catch (e) {
       console.warn('[SW] 关键件缓存失败', url, e);
     }
@@ -227,7 +246,7 @@ async function primeCore() {
       const hit = await cache.match(url, { ignoreSearch: true });
       if (hit) return;
       const res = await fetch(new Request(url, { mode: path === 'index.html' || !BASE ? 'same-origin' : 'cors' }));
-      if (res && (res.ok || res.type === 'opaque')) await cache.put(url, res);
+      if (intact(path, res)) await cache.put(url, res);
     } catch (e) {
       console.warn('[SW] 启动壳缓存失败', url, e);
     }
@@ -454,9 +473,12 @@ self.addEventListener('fetch', (event) => {
     }
     try {
       const res = await fetch(req);
-      if (res && res.ok) {
-        const key = url.search ? url.origin + url.pathname : req;
-        await cache.put(key, res.clone());
+      if (res) {
+        const tail = url.pathname.charAt(0) === '/' ? url.pathname.slice(1) : url.pathname;
+        if (intact(tail, res)) {
+          const key = url.search ? url.origin + url.pathname : req;
+          await cache.put(key, res.clone());
+        }
       }
       return res;
     } catch (e) {
