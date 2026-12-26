@@ -198,7 +198,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@39dd23406dcf72da5ab9a5478fba94ca5e8b7f56/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -641,16 +641,20 @@
   </script>
 
   <script>
-    // ===== iOS 数据保险 =====
-    // 背景：iOS 会把长期没打开的站点当作可回收，整站数据（含 IndexedDB）一起清掉，
-    // 网页版于是会出现「更新后记录全没了」。站外副本是唯一保险：导出的文件不在站点数据里。
-    // 本模块只做三件事：记录真实导出时间、判断是否已装到主屏、必要时提醒一次（可关、不骚扰）。
+    // ===== iOS 数据保险 + 主屏搬家向导 =====
+    // 背景（已查证）：
+    // 1) iOS 对「Safari 标签页」里的脚本存储有 7 天未交互即删除的规则；
+    // 2) 主屏 Web App 是独立 data store，不受该规则影响，但与 Safari 的数据互不复制；
+    // 3) 没有 manifest 或关掉「作为 Web 应用打开」时，加到主屏只是 Bookmark，仍走 Safari 那份；
+    // 4) 因此旧图标必须删掉重加，而删图标会连带删数据，顺序必须是：先导出，再删，再加，再导入。
     (function () {
       var EXPORT_KEY = 'jgb_last_export_ts';
       var TIP_KEY = 'jgb_ios_tip_ts';
+      var STEP_KEY = 'jgb_guide_step';
+      var DONE_KEY = 'jgb_guide_done';
       var DAY = 86400000;
-      var QUIET_DAYS = 3;   // 两次提醒至少隔 3 天
-      var STALE_DAYS = 7;   // 超过 7 天没导出就算备份过期
+      var QUIET_DAYS = 3;
+      var STALE_DAYS = 7;
 
       function num(k) {
         try {
@@ -662,7 +666,7 @@
         try { localStorage.setItem(k, String(v)); } catch (e) {}
       }
 
-      // 用户真的点了导出（a[download] 触发下载）时记一次真实时间戳，不猜、不预写。
+      // 真实的导出动作（a[download] 被点击）才算数，不预写、不假记
       document.addEventListener('click', function (e) {
         var t = e.target;
         var a = t && t.closest ? t.closest('a[download]') : null;
@@ -677,65 +681,125 @@
       var installed = (navigator.standalone === true) ||
         (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
-      var now = Date.now();
-      var lastExport = num(EXPORT_KEY);
-      var lastTip = num(TIP_KEY);
-      var stale = !lastExport || (now - lastExport > STALE_DAYS * DAY);
-      if (!stale) return;
-      if (lastTip && now - lastTip < QUIET_DAYS * DAY) return;
-
-      function show() {
-        if (document.getElementById('jgb_ios_tip')) return;
-        setNum(TIP_KEY, Date.now());
-
-        var wrap = document.createElement('div');
-        wrap.id = 'jgb_ios_tip';
-        wrap.style.cssText = [
-          'position:fixed', 'left:12px', 'right:12px',
-          'top:calc(env(safe-area-inset-top, 0px) + 10px)',
-          'z-index:2147483647', 'background:rgba(31,41,55,0.96)', 'color:#fff',
-          'font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',
-          'padding:12px 14px', 'border-radius:14px',
-          'box-shadow:0 6px 24px rgba(0,0,0,0.28)',
-          'display:flex', 'gap:10px', 'align-items:flex-start',
-          'opacity:0', 'transition:opacity .25s'
-        ].join(';');
-
-        var body = document.createElement('div');
-        body.style.cssText = 'flex:1;min-width:0';
-        body.innerHTML =
-          '<div style="font-weight:600;margin-bottom:4px">苹果会清理长期没打开的网页数据</div>' +
-          '<div style="opacity:.86">' +
-          (installed
-            ? '点「我的 → 备份/恢复 → 导出」，存到「文件」App，就不怕被清。'
-            : '两种都行：①「我的 → 备份/恢复 → 导出」存到「文件」App；② Safari 分享 → 添加到主屏幕。') +
-          '</div>';
-
-        var close = document.createElement('div');
-        close.textContent = '知道了';
-        close.style.cssText =
-          'flex:none;padding:6px 10px;border-radius:9px;' +
-          'background:rgba(255,255,255,.16);font-size:13px';
-
-        var timer = null;
-        function hide() {
-          if (timer) clearTimeout(timer);
-          wrap.style.opacity = '0';
-          setTimeout(function () {
-            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
-          }, 260);
+      var STEPS = [
+        {
+          t: '第 1 步 · 先导出备份',
+          d: '点底部「我的」→「备份/恢复」→「导出」，把文件存到「文件」App。<br>' +
+             '这一步做完，后面怎么折腾数据都还在。',
+          next: '我已完成导出'
+        },
+        {
+          t: '第 2 步 · 删掉旧图标',
+          d: '长按桌面上的「记工本」图标 → 删除。<br>' +
+             '<b>删图标会连带删掉它里面的数据</b>，所以第 1 步没做完千万别删。',
+          next: '我已完成'
+        },
+        {
+          t: '第 3 步 · 重新添加',
+          d: '用 Safari 打开记工本 → 底部「分享」→「添加到主屏幕」→<br>' +
+             '确认「<b>作为 Web 应用打开</b>」是<b>开</b>的 → 添加。',
+          next: '我已完成'
+        },
+        {
+          t: '第 4 步 · 导入并核对',
+          d: '从新图标打开 →「我的」→「备份/恢复」→「导入」→ 选刚才的文件，<br>' +
+             '核对工时、金额、出勤天数跟原来一致。',
+          next: '全部完成'
         }
-        close.onclick = hide;
+      ];
 
-        wrap.appendChild(body);
-        wrap.appendChild(close);
-        document.body.appendChild(wrap);
-        requestAnimationFrame(function () { wrap.style.opacity = '1'; });
-        timer = setTimeout(hide, 12000);  // 12 秒自己收，不挡记工
+      var mask = null;
+
+      function closeGuide() {
+        if (mask && mask.parentNode) mask.parentNode.removeChild(mask);
+        mask = null;
       }
 
-      // 等首帧画完再提示，不抢启动带宽
-      setTimeout(show, 6000);
+      function render(idx) {
+        if (idx < 0) idx = 0;
+        if (idx > STEPS.length - 1) idx = STEPS.length - 1;
+        setNum(STEP_KEY, idx + 1);
+
+        var step = STEPS[idx];
+        var justExported = num(EXPORT_KEY) && Date.now() - num(EXPORT_KEY) < 30 * 60000;
+
+        var dots = '';
+        for (var i = 0; i < STEPS.length; i++) {
+          dots += '<span style="width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;' +
+            'background:' + (i <= idx ? '#1F6BFF' : 'rgba(31,43,66,.18)') + '"></span>';
+        }
+
+        var hint = '';
+        if (idx === 0) {
+          hint = justExported
+            ? '<div style="margin-top:10px;color:#0B8A4B;font-size:13px">✓ 已检测到刚才导出过，可以继续</div>'
+            : '<div style="margin-top:10px;color:#8A94A6;font-size:12.5px">没检测到导出记录，导出后再点下一步更稳。</div>';
+        }
+
+        mask.innerHTML =
+          '<div style="position:fixed;inset:0;background:rgba(12,20,33,.42);z-index:2147483646;' +
+            'display:flex;align-items:flex-end;justify-content:center"></div>' +
+          '<div style="position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#fff;' +
+            'border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));' +
+            'font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#1B2433;' +
+            'box-shadow:0 -8px 30px rgba(0,0,0,.18)">' +
+            '<div style="display:flex;align-items:center;margin-bottom:12px">' +
+              '<div style="flex:1">' + dots + '</div>' +
+              '<div id="g_close" style="padding:4px 8px;color:#8A94A6;font-size:13px">关闭</div>' +
+            '</div>' +
+            '<div style="font-size:17px;font-weight:600;margin-bottom:8px">' + step.t + '</div>' +
+            '<div style="color:#44506A;font-size:14px">' + step.d + '</div>' +
+            hint +
+            '<div style="display:flex;gap:10px;margin-top:16px">' +
+              (idx > 0
+                ? '<div id="g_prev" style="flex:1;text-align:center;padding:12px;border-radius:11px;' +
+                  'background:#F1F4F9;color:#44506A">上一步</div>'
+                : '') +
+              '<div id="g_next" style="flex:2;text-align:center;padding:12px;border-radius:11px;' +
+                'background:#1F6BFF;color:#fff;font-weight:600">' + step.next + '</div>' +
+            '</div>' +
+          '</div>';
+
+        var bClose = mask.querySelector('#g_close');
+        var bPrev = mask.querySelector('#g_prev');
+        var bNext = mask.querySelector('#g_next');
+        if (bClose) bClose.onclick = closeGuide;
+        if (bPrev) bPrev.onclick = function () { render(idx - 1); };
+        if (bNext) bNext.onclick = function () {
+          if (idx === STEPS.length - 1) {
+            setNum(DONE_KEY, Date.now());
+            closeGuide();
+            return;
+          }
+          render(idx + 1);
+        };
+      }
+
+      function openGuide(start) {
+        closeGuide();
+        mask = document.createElement('div');
+        mask.id = 'jgb_guide';
+        document.body.appendChild(mask);
+        render(typeof start === 'number' ? start - 1 : 0);
+      }
+      window.__jgbOpenGuide = openGuide;
+
+      // 自动弹：iOS 且还没走完向导，且备份过期
+      var now = Date.now();
+      var lastExport = num(EXPORT_KEY);
+      var stale = !lastExport || (now - lastExport > STALE_DAYS * DAY);
+      var done = !!num(DONE_KEY);
+      var lastTip = num(TIP_KEY);
+
+      if (!stale || done) return;
+      if (lastTip && now - lastTip < QUIET_DAYS * DAY) return;
+
+      setNum(TIP_KEY, now);
+      setTimeout(function () {
+        var s = num(STEP_KEY) || 1;
+        if (s > STEPS.length) s = 1;
+        openGuide(s);
+      }, 6000);
     })();
   </script>
 </body>
