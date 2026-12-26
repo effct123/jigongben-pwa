@@ -123,12 +123,82 @@
   </style>
 
   <script>
+    // ===== 网页版自动备份（对应安卓端「公共目录备份」的等效保险）=====
+    // 安卓端 backup_service.exportUpgradeJson 会把数据导出到系统 Download，
+    // 网页端没有可写目录，原来直接 return，等于没有任何副本。
+    // 这里把备份写进浏览器 IndexedDB（独立库，不随版本更新消失），
+    // 并在写入前做「条数只增不退」判断：绝不用空库把小备份覆盖成更小的。
+    (function () {
+      var DB = 'jgb_backup', STORE = 'snapshots', META = 'latest';
+      function open() {
+        return new Promise(function (res, rej) {
+          var r = indexedDB.open(DB, 1);
+          r.onupgradeneeded = function () {
+            if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE);
+          };
+          r.onsuccess = function () { res(r.result); };
+          r.onerror = function () { rej(r.error); };
+        });
+      }
+      function os(db, mode) { return db.transaction(STORE, mode).objectStore(STORE); }
+
+      window.__jgbBackupSave = function (json, count) {
+        count = Number(count) || 0;
+        return open().then(function (db) {
+          var store = os(db, 'readwrite');
+          return new Promise(function (res) {
+            var g = store.get(META);
+            g.onsuccess = function () {
+              var prev = g.result || null;
+              if (prev && Number(prev.count) > count) {
+                db.close();
+                res('skip-smaller:' + count + '<' + prev.count);
+                return;
+              }
+              var snap = { ts: Date.now(), count: count, json: json };
+              store.put(snap, META);
+              store.put(snap, snap.ts);
+              var done = function () { db.close(); res('ok:' + count); };
+              store.transaction.oncomplete = done;
+              store.transaction.onerror = function () { db.close(); res('error-write'); };
+            };
+            g.onerror = function () { db.close(); res('error-read'); };
+          });
+        }).catch(function (e) { return 'fail:' + (e && e.message); });
+      };
+
+      // 取出最近一次备份的完整 JSON（空库自愈时用）
+      window.__jgbBackupGet = function () {
+        return open().then(function (db) {
+          var store = os(db, 'readonly');
+          return new Promise(function (res) {
+            var g = store.get(META);
+            g.onsuccess = function () { db.close(); var v = g.result; res(v ? { ts: v.ts, count: v.count, json: v.json } : null); };
+            g.onerror = function () { db.close(); res(null); };
+          });
+        }).catch(function () { return null; });
+      };
+
+      window.__jgbBackupInfo = function () {
+        return open().then(function (db) {
+          var store = os(db, 'readonly');
+          return new Promise(function (res) {
+            var g = store.get(META);
+            g.onsuccess = function () { db.close(); var v = g.result; res(v ? { ts: v.ts, count: v.count } : null); };
+            g.onerror = function () { db.close(); res(null); };
+          });
+        }).catch(function () { return null; });
+      };
+    })();
+  </script>
+
+  <script>
     // ===== 启动引导 =====
     // 1) 大文件放 CDN（GitHub Pages 国内实测 ~80KB/s，CDN ~1.8MB/s）；先探测再决定，失败回退本站。
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@499bf189118f1de391e49b98ee3b802d54642420/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
