@@ -198,7 +198,7 @@
     // 2) 探测结果记在 localStorage，断网时沿用上次可用的 base，保证离线仍能启动。
     // 3) 探测完成后再注入 bootstrap，同时把首屏要用的几个大件并行 preload。
     (function () {
-      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@338e595f28bcd754bb3c96e443e24d09420dc956/';
+      var CDN = 'https://cdn.jsdelivr.net/gh/effct123/jigongben-pwa@main/';
       var KEY = 'jgb_asset_base';
       var saved = '';
       try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -544,7 +544,7 @@
   </div>
 
   <script>
-    // ===== 无损自动更新 =====
+    // ===== 无损自动更新（验收构建 v2：仅版本号变化，逻辑不变）=====
     // 规矩（2026-12-27）：
     // 1) 新版「整包启动壳」在 SW install 阶段下载完整后才提示，提示前不切换、不刷新；
     // 2) 绝不自动刷新：正在记工或编辑时不会被打断，只有用户点「立即更新」才切；
