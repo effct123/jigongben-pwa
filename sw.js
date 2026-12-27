@@ -1,12 +1,14 @@
-// 记工本 PWA 离线缓存（构建脚本自动生成，勿手改）
-// 首屏不等缓存；缓存进度可见可暂停；二次打开走本地（或 CDN）缓存。
-const VERSION = 'a27acebd0a';
-// 固定缓存名：发版只做增量补齐，不再让用户整包重下
-const CACHE = 'jgb-web-static';
-const LEGACY = 'jgb-web-';
-const MANIFEST = '__manifest__';
-// 允许 jsDelivr 的三个官方镜像域，镜像竞速选谁都能命中缓存
-const CDN_HOST_RE = /^(cdn|fastly|gcore)\.jsdelivr\.net$/;
+// 记工本 PWA 离线缓存 v2（构建脚本自动生成，勿手改）
+// 设计要点（无损自动更新）：
+// 1) 每个版本一个独立 Cache Storage（jgb-v<版本号>），启动壳整包落在本版缓存里，
+//    新旧版本绝不共用一个缓存，从根上避免「新 index + 旧 main.dart.js / 旧 wasm」混用。
+// 2) install 阶段先把整包启动壳下载完整（含 index.html、主包、引擎 wasm、字体、SQLite），
+//    下载不全就不切换；下完只是「待命」，等页面上的用户点「立即更新」才 skipWaiting。
+// 3) 只有清 Cache Storage 里的旧版本缓存，绝不碰 IndexedDB / localStorage / OPFS，
+//    登录会话、Supabase token、工时账本原样保留。
+const VERSION = 'a196767970';
+const CACHE = 'jgb-v' + VERSION;
+const CACHE_PREFIXES = ['jgb-v', 'jgb-web'];
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
 const CORE = [
   'index.html',
@@ -17,7 +19,9 @@ const CORE = [
   'canvaskit/chromium/canvaskit.js',
   'canvaskit/canvaskit.wasm',
   'canvaskit/chromium/canvaskit.wasm',
-  'assets/assets/fonts/MiSans-Regular.ttf'
+  'assets/assets/fonts/MiSans-Regular.ttf',
+  'sqlite3.wasm',
+  'drift_worker.js'
 ];
 const WARM = [
   'assets/assets/fonts/MiSans-Regular.ttf',
@@ -169,12 +173,17 @@ function progressPayload(state, done, total, silent) {
   return {
     type: 'cache-progress', state: state, done: done, total: total,
     pct: total ? Math.round((done / total) * 100) : 0, failed: failed.length,
-    silent: !!silent,
+    silent: !!silent, version: VERSION,
   };
 }
 
 function urlOf(path) {
   return BASE ? BASE + path : path;
+}
+
+function isChromium() {
+  const ua = (self.navigator && self.navigator.userAgent) || '';
+  return /Chrome|Chromium|Edg\//.test(ua) && !/OPR\//.test(ua);
 }
 
 // 关键大件只接受「完整」响应：Safari 上出现过半包响应被写进缓存，
@@ -189,11 +198,141 @@ const MIN_BYTES = {
 function intact(path, res) {
   if (!res) return false;
   if (!(res.ok || res.type === 'opaque')) return false;
-  if (res.type === 'opaque') return true; // 不透明响应读不到长度，只能信任
+  if (res.type === 'opaque') return true;
   const need = MIN_BYTES[path];
   if (!need) return true;
   const len = parseInt(res.headers.get('content-length') || '0', 10);
   return !len || len >= need;
+}
+
+function neededCore() {
+  const ch = isChromium();
+  return CORE.filter((p) => (ch
+    ? !/^canvaskit\/canvaskit\.wasm$/.test(p)
+    : !/^canvaskit\/chromium\/canvaskit\.wasm$/.test(p)));
+}
+
+// 新 index.html 里的 CDN 固定 sha 决定这一版资源从哪取；
+// 取不到就退回同源，宁可慢一点也绝不把两套资源混进同一个缓存。
+async function fetchNewIndex() {
+  const res = await fetch('index.html', { cache: 'no-store' });
+  if (!res || !res.ok) return null;
+  const text = await res.text();
+  const m = text.match(/https:\/\/cdn\.jsdelivr\.net\/gh\/[A-Za-z0-9._\-\/]+?@[0-9a-f]{7,40}\//);
+  return { text: text, base: m ? m[0] : '' };
+}
+
+// 只下「小件壳」的场景：真·首次安装（本机还没有任何旧缓存），
+// 这时没有可丢的东西，保持老的「首帧后再补大件」策略，不和新用户的首屏抢带宽。
+const LITE_SHELL = ['index.html', 'flutter_bootstrap.js', 'manifest.json',
+  'canvaskit/canvaskit.js', 'canvaskit/chromium/canvaskit.js'];
+
+async function precacheShell(mode) {
+  const cache = await caches.open(CACHE);
+  const idx = await fetchNewIndex();
+  if (!idx) throw new Error('index.html 获取失败，放弃本次切换');
+  BASE = idx.base;
+  baseKnown = true;
+  await cache.put('index.html', new Response(idx.text, {
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  }));
+  await cache.put('__base__', new Response(BASE));
+  const all = neededCore();
+  const need = (mode === 'full' ? all : all.filter((p) => LITE_SHELL.indexOf(p) !== -1))
+    .filter((p) => p !== 'index.html');
+  const bad = [];
+  await Promise.all(need.map(async (path) => {
+    const url = urlOf(path);
+    try {
+      const hit = await cache.match(url, { ignoreSearch: true });
+      if (hit) return;
+      let res = null;
+      for (let i = 0; i < 2 && !intact(path, res); i += 1) {
+        res = await fetch(new Request(url, { mode: BASE ? 'cors' : 'same-origin' }));
+        if (!intact(path, res) && i === 0) await new Promise((r) => setTimeout(r, 800));
+      }
+      if (intact(path, res)) await cache.put(url, res);
+      else bad.push(path);
+    } catch (e) { bad.push(path); }
+  }));
+  if (mode === 'full' && bad.indexOf('main.dart.js') !== -1) throw new Error('主包未取全，放弃本次切换');
+  console.log('[SW] v' + VERSION + ' 启动壳(' + mode + ')就绪'
+    + (bad.length ? '（缺 ' + bad.join(',') + '）' : '') + ' base=' + (BASE || 'origin'));
+}
+
+self.addEventListener('install', (event) => {
+  // 已有旧缓存 → 先把整包启动壳下完整，等用户点「立即更新」再切换（无损更新）
+  // 真·首次安装 → 只下小件壳，保持老的「首帧后再补大件」，不抢首屏带宽
+  event.waitUntil((async () => {
+    let keys = [];
+    try { keys = await caches.keys(); } catch (e) {}
+    const hasVersioned = keys.some((k) => k.startsWith('jgb-v'));
+    const hasAny = keys.some((k) => k.startsWith('jgb-v') || k.startsWith('jgb-web'));
+    await precacheShell(hasAny ? 'full' : 'lite');
+    // 旧方案（jgb-web-*）迁过来的第一次：旧页面的「立即更新」只会刷新、不发切换指令，
+    // 必须立刻接管，否则用户永远换不到新逻辑；已在本方案上的后续版本一律等用户确认。
+    if (!hasVersioned) {
+      console.log('[SW] 首次版本化切换，立即接管');
+      await self.skipWaiting();
+    }
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    await self.clients.claim();
+    // 只清「旧版本缓存」，业务数据（IndexedDB / localStorage / OPFS）一律不碰
+    const removed = [];
+    try {
+      const keys = await caches.keys();
+      for (const k of keys) {
+        if (k === CACHE) continue;
+        if (CACHE_PREFIXES.some((p) => k.startsWith(p))) {
+          if (await caches.delete(k)) removed.push(k);
+        }
+      }
+    } catch (e) { console.warn('[SW] 清理旧缓存异常', e); }
+    const cache = await caches.open(CACHE);
+    try {
+      const hit = await cache.match('__base__');
+      if (hit) { BASE = (await hit.text()) || ''; baseKnown = true; }
+    } catch (e) {}
+    console.log('[SW] 激活 v' + VERSION + '，清理旧版本缓存: ' + (removed.join(',') || '无'));
+    await post({ type: 'sw-activated', version: VERSION, removed: removed });
+    try { post(progressPayload('idle', 0, WARM.length, true)); } catch (e) {}
+  })());
+});
+
+async function primeMin() {
+  const cache = await caches.open(CACHE);
+  const min = ['main.dart.js', isChromium() ? 'canvaskit/chromium/canvaskit.wasm' : 'canvaskit/canvaskit.wasm',
+    'assets/assets/fonts/MiSans-Regular.ttf'];
+  await Promise.all(min.map(async (path) => {
+    const url = urlOf(path);
+    try {
+      const hit = await cache.match(url, { ignoreSearch: true });
+      if (hit) return;
+      const res = await fetch(new Request(url, { mode: BASE ? 'cors' : 'same-origin' }));
+      if (intact(path, res)) await cache.put(url, res);
+    } catch (e) { console.warn('[SW] 关键件缓存失败', url, e); }
+  }));
+  try { post(progressPayload('min-ready', 0, WARM.length, true)); } catch (e) {}
+}
+
+const SMALL_SHELL = ['index.html', 'flutter_bootstrap.js', 'manifest.json',
+  'canvaskit/canvaskit.js', 'canvaskit/chromium/canvaskit.js'];
+
+async function primeSmall() {
+  const cache = await caches.open(CACHE);
+  await Promise.all(SMALL_SHELL.map(async (path) => {
+    const url = path === 'index.html' ? 'index.html' : urlOf(path);
+    try {
+      const hit = await cache.match(url, { ignoreSearch: true });
+      if (hit) return;
+      const res = await fetch(new Request(url, { mode: path === 'index.html' || !BASE ? 'same-origin' : 'cors' }));
+      if (res && res.ok) await cache.put(url, res);
+    } catch (e) {}
+  }));
 }
 
 async function cacheOne(cache, path) {
@@ -208,83 +347,12 @@ async function cacheOne(cache, path) {
   return false;
 }
 
-// 启动壳也按 base 取（index.html 例外：永远缓存本站的那一份，导航回退要用它）
-// 最小可用集：只下「下次启动秒开」必需的 3 件（主包 + 引擎 wasm + 首屏字体）。
-// 先完成它，用户下次进来就命中缓存，不必等 15MB 全下完。
-async function primeMin() {
-  const cache = await caches.open(CACHE);
-  const ua1 = (self.navigator && self.navigator.userAgent) || '';
-  const ch1 = /Chrome|Chromium|Edg\//.test(ua1) && !/OPR\//.test(ua1);
-  const min = [
-    'main.dart.js',
-    ch1 ? 'canvaskit/chromium/canvaskit.wasm' : 'canvaskit/canvaskit.wasm',
-    'assets/assets/fonts/MiSans-Regular.ttf',
-  ];
-  await Promise.all(min.map(async (path) => {
-    const url = urlOf(path);
-    try {
-      const hit = await cache.match(url, { ignoreSearch: true });
-      if (hit) return;
-      const res = await fetch(new Request(url, { mode: BASE ? 'cors' : 'same-origin' }));
-      if (intact(path, res)) await cache.put(url, res);
-    } catch (e) {
-      console.warn('[SW] 关键件缓存失败', url, e);
-    }
-  }));
-  try { post(progressPayload('min-ready', 0, WARM.length, true)); } catch (e) {}
-}
-
-async function primeCore() {
-  const cache = await caches.open(CACHE);
-  const ua0 = (self.navigator && self.navigator.userAgent) || '';
-  const chromium0 = /Chrome|Chromium|Edg\//.test(ua0) && !/OPR\//.test(ua0);
-  const core = CORE.filter((p) => (chromium0
-    ? !/^canvaskit\/canvaskit\.wasm$/.test(p)
-    : !/^canvaskit\/chromium\/canvaskit\.wasm$/.test(p)));
-  await Promise.all(core.map(async (path) => {
-    const url = path === 'index.html' ? 'index.html' : urlOf(path);
-    try {
-      const hit = await cache.match(url, { ignoreSearch: true });
-      if (hit) return;
-      const res = await fetch(new Request(url, { mode: path === 'index.html' || !BASE ? 'same-origin' : 'cors' }));
-      if (intact(path, res)) await cache.put(url, res);
-    } catch (e) {
-      console.warn('[SW] 启动壳缓存失败', url, e);
-    }
-  }));
-}
-
-// 只补小件（几百 KB 级），不碰主包/wasm/字体，避免和首帧抢带宽
-const SMALL_SHELL = [
-  'index.html',
-  'flutter_bootstrap.js',
-  'manifest.json',
-  'canvaskit/canvaskit.js',
-  'canvaskit/chromium/canvaskit.js',
-];
-async function primeSmall() {
-  const cache = await caches.open(CACHE);
-  await Promise.all(SMALL_SHELL.map(async (path) => {
-    const url = path === 'index.html' ? 'index.html' : urlOf(path);
-    try {
-      const hit = await cache.match(url, { ignoreSearch: true });
-      if (hit) return;
-      const res = await fetch(new Request(url, { mode: path === 'index.html' || !BASE ? 'same-origin' : 'cors' }));
-      if (res && res.ok) await cache.put(url, res);
-    } catch (e) {}
-  }));
-}
-
 async function warmAll() {
   if (warming) return;
-  // base 未知时先不下手：否则会把同源和 CDN 两套 URL 都缓存一遍
   if (!baseKnown) return;
   warming = true;
-  await primeCore();
-  // 只预热当前内核真正会用的那套 CanvasKit（两套都缓存会白占 ~7 MB）
-  const ua = (self.navigator && self.navigator.userAgent) || '';
-  const isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/OPR\//.test(ua);
-  const list = WARM.filter((p) => (isChromium
+  const ch = isChromium();
+  const list = WARM.filter((p) => (ch
     ? !/^canvaskit\/canvaskit\./.test(p)
     : !/^canvaskit\/chromium\//.test(p)))
     .filter((p) => p !== 'assets/NOTICES');
@@ -293,7 +361,6 @@ async function warmAll() {
   failed = [];
   const queue = list.slice();
   const cache = await caches.open(CACHE);
-  // 增量判断：已有一半以上就不用再让用户盯着进度条
   let pre = 0;
   for (const p of list) { if (await cache.match(urlOf(p), { ignoreSearch: true })) pre += 1; }
   const silent = pre >= Math.max(1, Math.floor(total * 0.5));
@@ -317,33 +384,7 @@ async function warmAll() {
   if (paused) await post(progressPayload('paused', pre + done, total));
   else if (failed.length) await post(progressPayload('failed', total - failed.length, total, silent));
   else await post(progressPayload('done', total, total, silent));
-  // 清掉上一版遗留（旧 pin 的同一文件），避免条目越滚越多
-  try {
-    const scopeUrl = self.registration.scope;
-    const expect = new Set();
-    for (const p of CORE) {
-      if (p === 'index.html') continue;
-      expect.add(new URL(urlOf(p), scopeUrl).href);
-    }
-    for (const p of WARM) expect.add(new URL(urlOf(p), scopeUrl).href);
-    expect.add(new URL('index.html', scopeUrl).href);
-    let removed = 0;
-    for (const k of await cache.keys()) {
-      const u = (k.url || '').split('?')[0];
-      if (u.indexOf('__base__') !== -1) continue;
-      if (expect.has(u)) continue;
-      await cache.delete(k);
-      removed += 1;
-    }
-    if (removed) suffixMap = null;
-  } catch (e) {}
   suffixMap = null;
-}
-
-async function readBase() {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match('__base__');
-  if (hit) { BASE = (await hit.text()) || ''; baseKnown = true; }
 }
 
 function scheduleWarm(delay) {
@@ -352,58 +393,19 @@ function scheduleWarm(delay) {
   setTimeout(() => { warmScheduled = false; warmAll(); }, delay);
 }
 
-self.addEventListener('install', (event) => {
-  // 不等任何下载：安装完成立刻接管，避免首次访问被缓存拖住
-  event.waitUntil(self.skipWaiting());
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    await self.clients.claim();
-    const cache = await caches.open(CACHE);
-    // 版本升级：把旧缓存里的文件本地搬过来（不重新下载），再删旧库
-    try {
-      const keys = await caches.keys();
-      const olds = keys.filter((k) => k.startsWith(LEGACY) && k !== CACHE);
-      for (const k of olds) {
-        try {
-          const oc = await caches.open(k);
-          const reqs = await oc.keys();
-          for (const r of reqs) {
-            const u = r.url || '';
-            if (u.indexOf(MANIFEST) !== -1) continue;
-            const exist = await cache.match(u, { ignoreSearch: true });
-            if (exist) continue;
-            const res = await oc.match(r);
-            if (res) await cache.put(u, res.clone());
-          }
-        } catch (e) { console.warn('[SW] 迁移旧缓存失败', k, e); }
-        await caches.delete(k);
-      }
-    } catch (e) { console.warn('[SW] 缓存迁移异常', e); }
-    await readBase();
-    // 不再自动全量预热：129 个文件 32.8MB 逐个小请求会被限速，
-    // 用户看到的就是「正在缓存」慢慢爬。改为按需缓存（用到才下载）。
-    try { post(progressPayload('idle', 0, WARM.length, true)); } catch (e) {}
-  })());
-});
-
 self.addEventListener('message', (event) => {
   const data = event.data || {};
+  if (data.type === 'skip-waiting') { self.skipWaiting(); return; }
+  if (data.type === 'get-version') { post({ type: 'sw-version', version: VERSION }); return; }
   if (data.type === 'cache-base') {
-    BASE = data.base || '';
+    BASE = data.base || BASE;
     baseKnown = true;
     suffixMap = null;
     caches.open(CACHE).then((c) => c.put('__base__', new Response(BASE))).catch(() => {});
-    // 启动壳延后补：首帧正在抢带宽（main.dart.js + canvaskit ≈14MB），
-    // 立刻并发下载会让首屏从 8 秒拖到 20 秒以上，用户看到的就是「卡在 logo」。
-    // 这里只补「小件」；主包/引擎 wasm/字体这些大件一律等首帧后的 cache-min，
-    // 绝不在首帧还没出来时并发重下（弱网下那是雪上加霜）。
     setTimeout(() => { primeSmall(); }, 8000);
     return;
   }
   if (data.type === 'cache-min') {
-    // 首帧已出现：此刻主包/wasm 已在浏览器 HTTP 缓存里，搬到 Cache Storage 几乎不花流量。
     if (!minDone) { minDone = true; primeMin(); }
     return;
   }
@@ -423,7 +425,6 @@ self.addEventListener('message', (event) => {
 
 let suffixMap = null;
 
-// 路径后缀 -> 缓存 URL 的内存索引（只建一次，缓存变动时置空重建）
 async function suffixIndex(cache) {
   if (suffixMap) return suffixMap;
   const map = new Map();
@@ -444,6 +445,8 @@ async function suffixIndex(cache) {
   return map;
 }
 
+const CDN_HOST_RE = /^(cdn|fastly|gcore)\.jsdelivr\.net$/;
+
 function cacheable(url) {
   if (url.origin === self.location.origin) return true;
   return CDN_HOST_RE.test(url.hostname) && url.pathname.indexOf(CDN_PATH) !== -1;
@@ -455,46 +458,40 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (!cacheable(url)) return;
 
-  // 导航：只有「启动壳」路径（站点根 / index.html）才用缓存秒开，
-  // 其余页面（如 dbcheck.html）必须走网络，否则任何页面都会被换成 App 首页。
+  // 导航：本版缓存里的 index.html 就是「本版」的壳，命中即一体化启动；
+  // 不再后台覆盖成线上新版，避免同一个缓存里混进另一版的壳。
   if (req.mode === 'navigate') {
     const p = url.pathname;
     if (!(p.endsWith('/') || p.endsWith('/index.html'))) return;
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match('index.html');
-      const refresh = fetch(req).then(async (res) => {
+      if (hit) return hit;
+      try {
+        const res = await fetch(req);
         if (res && res.ok) await cache.put('index.html', res.clone());
         return res;
-      }).catch(() => null);
-      return hit || (await refresh) || Response.error();
+      } catch (e) {
+        return Response.error();
+      }
     })());
     return;
   }
 
-  // 同源请求若命中不到，按路径后缀回查 CDN 地址的缓存条目
-  // （首次安装从 CDN 下载，之后页面走同源，由这里复用缓存，避免每次都重下 6MB 主包）
   async function matchBySuffix(cache, pathname) {
     const tail = pathname.charAt(0) === '/' ? pathname.slice(1) : pathname;
     if (!tail) return null;
     const idx = await suffixIndex(cache);
-    const url = idx.get(tail);
-    if (!url) return null;
-    return cache.match(url, { ignoreSearch: true });
+    const u = idx.get(tail);
+    if (!u) return null;
+    return cache.match(u, { ignoreSearch: true });
   }
 
-  // 静态资源：缓存优先。CDN 带 sha 的资源内容永不变，命中后不做后台重下
-  // （弱网下那次「静默更新」会和首屏抢带宽，把主包白下两遍）；
-  // 只有同源资源（回退线路，文件名不带 sha）才后台刷新保证不发陈旧版。
+  // 静态资源：本版缓存优先；未命中再联网补进本版缓存（补进来的仍是本版文件）
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req, { ignoreSearch: true });
-    if (hit) {
-      if (url.origin === self.location.origin) {
-        fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
-      }
-      return hit;
-    }
+    if (hit) return hit;
     if (url.origin === self.location.origin) {
       const alt = await matchBySuffix(cache, url.pathname);
       if (alt) return alt;
