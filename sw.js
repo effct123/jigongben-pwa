@@ -6,7 +6,7 @@
 //    下载不全就不切换；下完只是「待命」，等页面上的用户点「立即更新」才 skipWaiting。
 // 3) 只有清 Cache Storage 里的旧版本缓存，绝不碰 IndexedDB / localStorage / OPFS，
 //    登录会话、Supabase token、工时账本原样保留。
-const VERSION = '0d044aba48';
+const VERSION = 'ec612778eb';
 const CACHE = 'jgb-v' + VERSION;
 const CACHE_PREFIXES = ['jgb-v', 'jgb-web'];
 const CDN_PATH = '/gh/effct123/jigongben-pwa@';
